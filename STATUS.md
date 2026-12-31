@@ -1,0 +1,75 @@
+# Status
+
+Last updated: 2026-12-31. Phase 0 done, phase 1 started on the app track.
+
+Status words: **proposed**, **implemented** (code exists), **built**, **tested** (automated tests on the host), **tested on virtual hardware**, **verified on device**, **blocked**.
+
+## Where things stand
+
+| Item | Status |
+|---|---|
+| Policy evaluator, `modules/policy` | Tested |
+| AadiShield app shell | Tested on virtual hardware: an automated launch test passes on stock API 29 and 36 emulators |
+| Dependency checksums | Tested: a clean copy builds, a tampered checksum fails the build |
+| Host check | Tested on macOS. Its Linux path was only exercised with stubbed commands |
+| VPN, DNS, firewall enforcement, filters, browser, Privacy Center | Proposed |
+| SensorGuard, native network enforcement, OS bridge | Proposed. No AOSP source has been read |
+| AOSP build and Cuttlefish | Blocked: no suitable host |
+
+**Nothing here protects a device today.**
+
+## Host readiness
+
+Command: `bash scripts/setup/check-host.sh`
+
+| Track | Verdict | Reason |
+|---|---|---|
+| App | Ready | JDK 17.0.18, SDK platform 37.0, build-tools 36.0.0, Gradle wrapper 9.9.4. `JAVA_HOME` and `ANDROID_HOME` are not set by default on this Mac, so export them |
+| OS | Blocked | macOS on arm64. AOSP needs x86-64 Linux, KVM and 400 GB free; this Mac had 127 GiB free. RAM (96 GB) is sufficient |
+
+## Evidence
+
+Emulator runs, 2026-12-31: [automated launch test on API 29 and 36](test-results/0.1.0-phase0-debug/emulator-api29-arm64/instrumented-launch/README.md) and the earlier [manual launch on API 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/install-launch/README.md). The checks below ran on 2026-12-30, before a small theme change and the rename from AadiOS to OS11. After both, the policy tests, app unit test, lint, debug build and release build passed again in the working tree. The local clean-copy build and evaluator fault injection were not repeated.
+
+Host: Mac Studio, Apple M3 Ultra, 96 GB, macOS 27.2.1. These runs came before the first commit, so there is no revision to cite.
+
+| Check | Result |
+|---|---|
+| `:modules:policy:test`, `:apps:aadishield:lintDebug`, `testDebugUnitTest`, `assembleDebug`, `assembleRelease` in a clean copy, build cache off | Success, 97 tasks executed. The user-level Gradle dependency cache was warm |
+| Policy tests | 14 passed, 0 failed, 0 skipped |
+| Golden decision vectors | 110 cases, valid against the schema |
+| Fault injection | 81 deliberate faults in the evaluator, all caught by the tests |
+| App unit tests | 1 passed. It proves only that the app links the policy module |
+| Android lint, warnings as errors | 0 issues |
+| Debug APK | 2.9 MiB after the theme change, no permissions requested, target SDK 36 |
+| Release APK | 2.3 MiB, unsigned by design |
+| Tampered JUnit checksum | Build failed as intended |
+
+The fault injection script was a throwaway and is not in the repository.
+
+## Failures and corrections
+
+- An independent review rejected the first evaluator with 11 findings. See the [changelog](CHANGELOG.md).
+- A second independent review found 8 more, 4 of which let through traffic that should be blocked. All 8 are fixed and have tests. No third review has checked these fixes.
+- The first emulator run showed white status bar icons on a near-white background in light mode. Fixed for API 35 and up and rechecked on API 36. API 29 is readable too. API 30 to 34 have not been looked at.
+- Two fault runs each missed one fault. Each now has a vector.
+
+## Not done in phase 0
+
+- The app has not run on a phone, or on any Android version other than API 29 and 36.
+- AOSP paths in the documents were confirmed to exist. Their code was not reviewed.
+- Several facts are marked *not verified* in the documents that use them.
+- No lockfiles, no SBOM. The CI build is defined, but no run has been recorded here.
+- The names OS11 and AadiShield, the application ID and trademark availability have not been checked for ownership.
+
+## Next task
+
+Smallest next build command:
+
+```bash
+./gradlew :modules:policy:test :apps:aadishield:assembleDebug
+```
+
+Then prototype the foreground VPN service on API 29, 34 and 36 (phase 1, app track). The OS track needs a Linux host first.
+
+**Next unresolved engineering risk:** R01 in the [risk register](docs/development/risk-register.md). Whether SensorGuard can hold an unmodified app's camera open while the user decides, or must refuse and make the app retry, is unknown until the camera service is read and tested on Cuttlefish.

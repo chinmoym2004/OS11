@@ -1,0 +1,19 @@
+name: Proposal
+description: Suggest a feature or a design change
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal, and where it would be enforced (app, OS or both)
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Known limits and risks

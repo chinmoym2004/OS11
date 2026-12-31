@@ -1,0 +1,28 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+# Local configuration, never committed
+local.properties
+*.env
+.env*
+.idea/
+*.iml
+.DS_Store
+# Signing material, never committed
+*.jks
+*.keystore
+*.p12
+*.pk8
+*.pem
+*.key
+# Sensitive evidence and traffic captures
+*.pcap
+*.pcapng
+*.db
+*.sqlite
+test-results/**/raw/
+# AOSP lives outside this repository
+/aosp/

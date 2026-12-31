@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Policy decision vectors, schema version 1",
+  "description": "Each case shallow-merges its policy and flow objects over basePolicy and baseFlow, replacing whole top-level keys.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "nowMs", "basePolicy", "baseFlow", "cases"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "nowMs": {"type": "integer"},
+    "basePolicy": {"allOf": [{"$ref": "#/$defs/policy"}, {"required": ["schemaVersion", "revision", "userId", "strict", "lockdown", "defaultAction"]}]},
+    "baseFlow": {"allOf": [{"$ref": "#/$defs/flow"}, {"required": ["userId", "app", "direction", "protocol", "remote", "networkInterface", "roaming", "metered", "foreground"]}]},
+    "cases": {"type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false, "required": ["name", "expect"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "policy": {"$ref": "#/$defs/policy"},
+        "flow": {"$ref": "#/$defs/flow"},
+        "expect": {"$ref": "#/$defs/decision"}
+      }
+    }}
+  },
+  "$defs": {
+    "action": {"enum": ["ALLOW", "DENY", "ASK"]},
+    "interface": {"enum": ["WIFI", "CELLULAR", "ETHERNET", "VPN", "LOOPBACK", "UNKNOWN"]},
+    "pattern": {"type": "object", "additionalProperties": false, "required": ["match", "name"], "properties": {
+      "match": {"enum": ["EXACT", "SUFFIX", "SUBDOMAINS"]}, "name": {"type": "string"}}},
+    "appScope": {"type": "object", "additionalProperties": false, "required": ["packageName", "signerSha256", "uid"], "properties": {
+      "packageName": {"type": "string"}, "signerSha256": {"type": "string"}, "uid": {"type": "integer"}, "sharedUidAcknowledged": {"type": "boolean"}}},
+    "scope": {"type": "object", "additionalProperties": false, "properties": {
+      "app": {"$ref": "#/$defs/appScope"},
+      "direction": {"enum": ["INBOUND", "OUTBOUND"]},
+      "ipFamily": {"enum": ["IPV4", "IPV6"]},
+      "cidr": {"type": "string"},
+      "domain": {"$ref": "#/$defs/pattern"},
+      "ports": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0, "maximum": 65535}},
+      "protocol": {"enum": ["TCP", "UDP", "OTHER"]},
+      "networkInterface": {"enum": ["WIFI", "CELLULAR", "ETHERNET", "VPN", "LOOPBACK"]},
+      "roaming": {"type": "boolean"}, "metered": {"type": "boolean"},
+      "foreground": {"enum": ["FOREGROUND", "BACKGROUND"]}}},
+    "rule": {"type": "object", "additionalProperties": false, "required": ["id", "action", "scope"], "properties": {
+      "id": {"type": "string", "minLength": 1}, "revision": {"type": "integer", "minimum": 0},
+      "action": {"$ref": "#/$defs/action"}, "scope": {"$ref": "#/$defs/scope"},
+      "createdAtMs": {"type": "integer"}, "expiresAtMs": {"type": "integer"}}},
+    "policy": {"type": "object", "additionalProperties": false, "properties": {
+      "schemaVersion": {"type": "integer"}, "revision": {"type": "integer"}, "userId": {"type": "integer"},
+      "strict": {"type": "boolean"}, "lockdown": {"type": "boolean"}, "defaultAction": {"$ref": "#/$defs/action"},
+      "platformRules": {"type": "array", "items": {"$ref": "#/$defs/rule"}},
+      "userRules": {"type": "array", "items": {"$ref": "#/$defs/rule"}},
+      "restrictions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "type"], "properties": {
+        "id": {"type": "string"}, "type": {"enum": ["DENY_ALL", "WIFI_ONLY", "MOBILE_ONLY", "FOREGROUND_ONLY", "NO_ROAMING", "NO_LAN", "ALLOWLIST_ONLY"]},
+        "app": {"$ref": "#/$defs/appScope"}}}},
+      "lists": {"type": "object", "additionalProperties": false, "properties": {
+        "revision": {"type": "integer"},
+        "block": {"type": "array", "items": {"$ref": "#/$defs/pattern"}},
+        "allow": {"type": "array", "items": {"$ref": "#/$defs/pattern"}}}}}},
+    "flow": {"type": "object", "additionalProperties": false, "properties": {
+      "userId": {"type": "integer"},
+      "app": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["uid", "packages"], "properties": {
+        "uid": {"type": "integer"},
+        "packages": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["packageName", "signerSha256"], "properties": {
+          "packageName": {"type": "string"}, "signerSha256": {"type": "string"}}}}}}]},
+      "direction": {"enum": ["INBOUND", "OUTBOUND"]}, "protocol": {"enum": ["TCP", "UDP", "OTHER"]},
+      "remote": {"type": "string"}, "remotePort": {"type": ["integer", "null"]},
+      "localPort": {"type": "integer"}, "customNat64Target": {"type": "string"},
+      "domain": {"type": "object", "additionalProperties": false, "required": ["name", "evidence"], "properties": {
+        "name": {"type": "string"}, "evidence": {"enum": ["DNS_CORRELATED", "TLS_SNI", "DNS_QUERY", "BROWSER", "AMBIGUOUS"]}}},
+      "networkInterface": {"$ref": "#/$defs/interface"},
+      "roaming": {"type": ["boolean", "null"]}, "metered": {"type": ["boolean", "null"]}, "remoteOnLink": {"type": "boolean"},
+      "foreground": {"enum": ["FOREGROUND", "BACKGROUND", "UNKNOWN"]}}},
+    "decision": {"type": "object", "additionalProperties": false, "required": ["verdict", "tier", "reason"], "properties": {
+      "verdict": {"enum": ["ALLOW", "DENY"]}, "tier": {"type": "integer", "minimum": 1, "maximum": 5},
+      "reason": {"enum": ["USER_MISMATCH", "PLATFORM_DENY", "PLATFORM_ALLOW", "LOCKDOWN", "UNKNOWN_IDENTITY_STRICT", "APP_DENIED", "INTERFACE_RESTRICTED", "FOREGROUND_REQUIRED", "ROAMING_RESTRICTED", "LAN_RESTRICTED", "USER_DENY", "USER_ALLOW", "USER_ASK", "NOT_IN_ALLOWLIST", "LIST_BLOCK", "DEFAULT_ALLOW", "DEFAULT_DENY", "DEFAULT_ASK"]}, "matchedId": {"type": "string"},
+      "labels": {"type": "array", "uniqueItems": true, "items": {"enum": ["APP_POLICY_UNRESOLVED", "SHARED_UID", "STALE_BINDING", "DOMAIN_UNRESOLVED", "DOMAIN_UNVERIFIED", "INTERFACE_UNRESOLVED", "ROAMING_UNKNOWN", "METERED_UNKNOWN", "FOREGROUND_UNKNOWN"]}}, "promptKey": {"type": "string"}}}
+  }
+}

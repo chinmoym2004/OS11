@@ -1,0 +1,29 @@
+# Changelog
+
+Nothing has been released.
+
+## Unreleased
+
+### Changed
+- The project and the operating system are now called OS11. They were AadiOS. The app is still AadiShield, and its application ID is unchanged.
+
+### Added
+- Instrumented launch test, passing on Android 10 and 16 emulators.
+- Apache 2.0 licence, code of conduct, issue and pull request templates, and a GitHub Actions build.
+- Reference policy evaluator with the five-tier decision order, and golden vectors with a JSON schema.
+- AadiShield app shell. It has no permissions and no protection, and says so on screen.
+- Gradle build with pinned versions, a pinned wrapper checksum and SHA-256 verification of every dependency.
+- Read-only host check with separate verdicts for the app and the OS.
+- First emulator evidence: the debug app installs and launches on stock Android 16.
+- Phase 0 architecture, security, compatibility and release documents.
+
+### Fixed before first use
+The status bar icons were unreadable in light mode on Android 15 and later.
+
+An independent review of the evaluator found 11 ways its answers could be wrong. Nine were fixed in code and have regression vectors. Two depend on the caller and are recorded as R05 and R06 in the [risk register](docs/development/risk-register.md).
+
+A second review found 8 more. All are fixed and have tests.
+
+- Allowed when it should block: ports 1 to 65535 counted as a narrow rule, NAT64 detection could be switched off, an allow could require an unknown interface, and unknown roaming or metering could not be expressed.
+- Blocked when it should allow: Wi-Fi only and mobile only stopped loopback traffic, and blocking the LAN stopped queries to the app's own resolver.
+- Prompts and labels: a server name chosen by an app could turn a silent denial into a prompt, a reused UID could inherit another app's prompt key, and labels mentioned restrictions on other apps.

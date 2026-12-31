@@ -1,0 +1,24 @@
+name: Bug report
+description: Something behaves differently from the documentation
+body:
+  - type: markdown
+    attributes:
+      value: Do not report security problems here. See SECURITY.md. Remove personal data and traffic logs first.
+  - type: textarea
+    id: what
+    attributes:
+      label: Steps, expected result and actual result
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Android version and device or emulator, or build host
+    validations:
+      required: true

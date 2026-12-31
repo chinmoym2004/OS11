@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "normalize": [
+    {"in": "Example.COM", "out": "example.com"},
+    {"in": "example.com.", "out": "example.com"},
+    {"in": "b\u00fccher.example", "out": "xn--bcher-kva.example"},
+    {"in": "B\u00dcCHER.example", "out": "xn--bcher-kva.example"},
+    {"in": "xn--bcher-kva.example", "out": "xn--bcher-kva.example"},
+    {"in": "example\u3002com", "out": "example.com"},
+    {"in": "_dns.resolver.arpa", "out": "_dns.resolver.arpa"},
+    {"in": "stra\u00dfe.example", "out": null},
+    {"in": "a\u200db.example", "out": null},
+    {"in": "", "out": null},
+    {"in": ".", "out": null},
+    {"in": "a..example", "out": null},
+    {"in": "example.com..", "out": null},
+    {"in": ".example.com", "out": null},
+    {"in": "*.example.com", "out": null},
+    {"in": "||example.com^", "out": null},
+    {"in": "example.com/path", "out": null},
+    {"in": "exa mple.com", "out": null},
+    {"in": "exa\u0000mple.com", "out": null},
+    {"in": "192.0.2.1", "out": null},
+    {"in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example", "out": null}
+  ],
+  "match": [
+    {"match": "EXACT", "name": "example.com", "host": "example.com", "expect": true},
+    {"match": "EXACT", "name": "example.com", "host": "a.example.com", "expect": false},
+    {"match": "SUFFIX", "name": "example.com", "host": "example.com", "expect": true},
+    {"match": "SUFFIX", "name": "example.com", "host": "a.b.example.com", "expect": true},
+    {"match": "SUFFIX", "name": "example.com", "host": "notexample.com", "expect": false},
+    {"match": "SUFFIX", "name": "example.com", "host": "example.com.evil.test", "expect": false},
+    {"match": "SUFFIX", "name": "example.com", "host": "com", "expect": false},
+    {"match": "SUBDOMAINS", "name": "example.com", "host": "example.com", "expect": false},
+    {"match": "SUBDOMAINS", "name": "example.com", "host": "a.example.com", "expect": true},
+    {"match": "SUBDOMAINS", "name": "example.com", "host": "notexample.com", "expect": false}
+  ]
+}
