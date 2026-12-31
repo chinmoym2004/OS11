@@ -2,7 +2,7 @@
 
 There is no released product, so there are no supported versions.
 
-**To report a vulnerability**, use "Report a vulnerability" on the repository's Security tab. Never put details in a public issue. If that button is missing, open an issue that only asks a maintainer to get in touch.
+**To report a vulnerability**, [send a private report](https://github.com/chinmoym2004/OS11/security/advisories/new). You need a GitHub account. Never put details in a public issue. If the form does not open, file an issue that only asks a maintainer to get in touch.
 
 There are no response deadlines yet. An owner and deadlines must exist before the first preview release.
 

@@ -5,6 +5,7 @@ Nothing has been released.
 ## Unreleased
 
 ### Changed
+- The source repository is public, and security problems can be reported privately through GitHub.
 - The project and the operating system are now called OS11. They were AadiOS. The app is still AadiShield, and its application ID is unchanged.
 
 ### Fixed

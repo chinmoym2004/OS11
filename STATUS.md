@@ -14,6 +14,7 @@ Status words: **proposed**, **implemented** (code exists), **built**, **tested**
 | Host check | Tested on macOS. Its Linux path was only exercised with stubbed commands |
 | VPN, DNS, firewall enforcement, filters, browser, Privacy Center | Proposed |
 | SensorGuard, native network enforcement, OS bridge | Proposed. No AOSP source has been read |
+| Source repository | Public since 2026-12-31, with private vulnerability reporting on. No app or OS release has been published |
 | AOSP build and Cuttlefish | Blocked: no suitable host |
 
 **Nothing here protects a device today.**
