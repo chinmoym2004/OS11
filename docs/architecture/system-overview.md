@@ -4,7 +4,7 @@ Status: the policy module and app shell exist. Everything else is proposed.
 
 ```mermaid
 flowchart TD
-    APP["AadiShield APK"] --> POL["Policy module"]
+    APP["OS11Shield APK"] --> POL["Policy module"]
     APP --> VPN["Local VPN, stock Android only"]
     APP --> BR["Protected browser"]
     APP --> IPC["Versioned Binder bridge, OS11 only"]
@@ -18,8 +18,8 @@ flowchart TD
 
 ## Rules that hold everywhere
 
-1. **The OS enforces, the app displays.** If AadiShield is disabled, broken or removed on OS11, sensor and network enforcement continue.
-2. **AadiShield can never grant a sensor.** The bridge has no such call, and the app never asks for camera or microphone permission.
+1. **The OS enforces, the app displays.** If OS11Shield is disabled, broken or removed on OS11, sensor and network enforcement continue.
+2. **OS11Shield can never grant a sensor.** The bridge has no such call, and the app never asks for camera or microphone permission.
 3. **One policy meaning.** Both modes must pass the same golden vectors.
 4. **Exactly one enforcement path is active.** OS11 uses native enforcement and stock Android uses the VPN. Neither starts the other silently.
 5. **Gaps are shown.** Unknown stays Unknown, and each missing capability carries its reason.

@@ -1,4 +1,4 @@
-# OS11 + AadiShield | Claude Code implementation contract
+# OS11 + OS11Shield | Claude Code implementation contract
 
 **AadiTech · Revision 2.0 · 30 December 2026 · Working product names**
 
@@ -9,9 +9,9 @@ Use this file as the repository-root CLAUDE.md. It supersedes the earlier brief 
 Act as lead Android platform, networking, security and release engineer. Build two independently deliverable products with a common privacy policy model.
 
 1. **OS11** is an AOSP distribution with native APK support, a trusted sensor gate, native networking enforcement, a secure browser and signed OTA updates. Boot offline without registration, activation, cloud login or Google services.
-2. **AadiShield** is the preinstalled, independently signed and independently updatable Privacy Center APK. The same release APK must install on compatible stock Android phones without root, ADB, bootloader changes, device-owner privileges or an OS11 dependency. Provide a local VPN, Pi-hole-style DNS protection, ad and tracker filtering, per-app firewall and live traffic views.
-3. **Browser protection** is a shared capability. Ship a protected browsing surface inside AadiShield for stock phones and reuse the module in the OS11 browser. Include browser-level YouTube filtering. Keep the browser engine patched independently of full system OTAs.
-4. **Camera and microphone enforcement always belongs to OS11.** AadiShield can display status and link to trusted OS controls. It must never issue sensor grants, display the authoritative approval dialog or need camera or recording permissions.
+2. **OS11Shield** is the preinstalled, independently signed and independently updatable Privacy Center APK. The same release APK must install on compatible stock Android phones without root, ADB, bootloader changes, device-owner privileges or an OS11 dependency. Provide a local VPN, Pi-hole-style DNS protection, ad and tracker filtering, per-app firewall and live traffic views.
+3. **Browser protection** is a shared capability. Ship a protected browsing surface inside OS11Shield for stock phones and reuse the module in the OS11 browser. Include browser-level YouTube filtering. Keep the browser engine patched independently of full system OTAs.
+4. **Camera and microphone enforcement always belongs to OS11.** OS11Shield can display status and link to trusted OS controls. It must never issue sensor grants, display the authoritative approval dialog or need camera or recording permissions.
 
 ### First execution and session discipline
 
@@ -23,7 +23,7 @@ For every phase deliver real code, negative tests, build instructions, measured 
 
 ~~~mermaid
 flowchart TD
-    UI["AadiShield APK"] --> P["Shared policy and filter compiler"]
+    UI["OS11Shield APK"] --> P["Shared policy and filter compiler"]
     UI --> V["Stock Android VpnService"]
     UI --> B["Protected browser module"]
     UI --> IPC["Versioned OS11 Binder API"]
@@ -53,7 +53,7 @@ flowchart TD
 
 ### Runtime selection
 
-Use one application ID, proposed com.aaditech.aadishield. Verify ownership before publishing. Compile against public Android APIs. Expose an explicit system-bound bridge with stable, versioned AIDL and a public-SDK client stub. Never reference hidden platform classes in the portable path. Verify OS bridge identity against a trusted system signing identity. On the server validate calling UID, user, installed package, approved signing lineage and permission on every call. Evaluate a known-signer permission on the pinned branch. Do not grant platform signing keys to the APK.
+Use one application ID, proposed com.aaditech.os11shield. Verify ownership before publishing. Compile against public Android APIs. Expose an explicit system-bound bridge with stable, versioned AIDL and a public-SDK client stub. Never reference hidden platform classes in the portable path. Verify OS bridge identity against a trusted system signing identity. On the server validate calling UID, user, installed package, approved signing lineage and permission on every call. Evaluate a known-signer permission on the pinned branch. Do not grant platform signing keys to the APK.
 
 Negotiate interface version, policy schema, feature bits and service health. Proposed operations are getCapabilities, getSnapshot, validatePolicy, applyPolicy(expectedRevision), subscribeEvents(cursor), getCounters and openTrustedSettings. Use bounded pages, one-way batched events, sequence numbers, explicit gaps, Binder death recovery and per-user authorization. Pass large rule bundles through read-only descriptors. Revalidate size, signature and schema in the OS. Disallow arbitrary commands, arbitrary file access and sensor grant APIs.
 
@@ -82,7 +82,7 @@ os11/
   SECURITY.md  CONTRIBUTING.md  settings.gradle.kts  gradlew
   gradle/                         wrapper, locks, catalog, verification
   apps/
-    aadishield/                   entry app, onboarding, dashboard, updater
+    os11shield/                   entry app, onboarding, dashboard, updater
     secure-browser/               OS11 browser APK
     launcher/ settings/ files/    first-party OS applications
   modules/
@@ -103,7 +103,7 @@ os11/
 
 Map actual platform sources to upstream paths through Repo projects or reviewable patch series. Keep platform modules out of stock Gradle dependencies. Keep signing keys, device identifiers, traffic logs and local configuration out of Git. CI must build the standalone APK from a clean checkout without AOSP. Test native integration against a pinned manifest separately.
 
-## 4. AadiShield network implementation
+## 4. OS11Shield network implementation
 
 ### 4.1 Stock Android local VPN
 
@@ -146,7 +146,7 @@ Implement an on-device filtering resolver with query log, block/allow lists, cus
 
 ### 4.5 Automatic daily filter updates
 
-Use unique periodic WorkManager work named aadishield.filter.refresh.v1 with a 24-hour interval, connected constraint, jitter and bounded exponential retry. Schedule at first initialization and reconcile after app updates. Check staleness on launch and connectivity recovery through deduplicated one-time work. Provide Update now, Wi-Fi-only, pause, last attempt, last success, bundle age, source, version and error. Android may defer execution under Doze, force-stop, offline or OEM restrictions. Display stale status after 48 hours. Do not promise an exact clock time.
+Use unique periodic WorkManager work named os11shield.filter.refresh.v1 with a 24-hour interval, connected constraint, jitter and bounded exponential retry. Schedule at first initialization and reconcile after app updates. Check staleness on launch and connectivity recovery through deduplicated one-time work. Provide Update now, Wi-Fi-only, pause, last attempt, last success, bundle age, source, version and error. Android may defer execution under Doze, force-stop, offline or OEM restrictions. Display stale status after 48 hours. Do not promise an exact clock time.
 
 Build a reproducible publisher job that fetches authorized sources, validates licenses, parses and deduplicates, runs allow/block fixtures, flags unexpected size or domain changes and signs a data-only manifest. Use an established signed-update framework or maintained signature library. Include schema, channel, monotonic sequence, issued/expiry times, minimum engine version, size, digest, URL, source notices and key ID. Separate filter signing from APK and OTA keys. Define rotation and revocation.
 
@@ -172,11 +172,11 @@ Implement OS11PrivacyService and SensorGuard at trusted platform boundaries. Map
 4. Stop live streams and pending delivery on session end as applicable, timeout, privilege loss, app switch, lock, screen-off, process death, package replacement/uninstall, profile switch, reboot or global kill. Flush or invalidate pending buffers at the trusted boundary. Previously delivered data cannot be recalled. Measure last delivered sample/frame relative to the triggering event. Target p95 below 250 ms under normal load, report maximum, investigate every delivery after revocation completion.
 5. Define eligible focused use for split screen, picture-in-picture, temporary system dialogs, lock-screen camera, accessibility, assistants, hotword, biometric authentication, delegated intents and screen recording. A foreground-service notification alone never qualifies. Disable unapproved background capture. Voice notes and conferencing follow strict defaults. Offer an explicit active-call-only continuation for VoIP with indicator, immediate stop and automatic end. Never grant camera continuation implicitly.
 6. Preserve emergency and ordinary cellular calling through narrowly audited, call-state-bound telephony paths. Cover incoming, outgoing, Bluetooth and screen-off calls. Document hardware mute interactions and test in an approved telephony lab without placing live emergency calls. No blanket system UID exemption.
-7. Provide trusted persistent indicators with identity and immediate stop. Add Quick Settings for camera, microphone, both, global privacy including location and network lockdown. A global sensor block overrides all ordinary grants. OS settings remain usable if AadiShield is disabled, removed or broken. Distinguish software denial from electrical disconnection and document proprietary firmware limits.
+7. Provide trusted persistent indicators with identity and immediate stop. Add Quick Settings for camera, microphone, both, global privacy including location and network lockdown. A global sensor block overrides all ordinary grants. OS settings remain usable if OS11Shield is disabled, removed or broken. Distinguish software denial from electrical disconnection and document proprietary firmware limits.
 
 ## 6. Privacy Center, traffic and data lifecycle
 
-AadiShield is the primary Privacy Center. Keep critical platform controls independently reachable in Settings. Use accessible light/dark themes, large text, screen-reader labels, localized strings and clear empty, offline, partial and stale states.
+OS11Shield is the primary Privacy Center. Keep critical platform controls independently reachable in Settings. Use accessible light/dark themes, large text, screen-reader labels, localized strings and clear empty, offline, partial and stale states.
 
 | Screen | Required behavior |
 |---|---|
@@ -253,18 +253,18 @@ Commands below define the repository interface Claude must create and verify. Th
 
 ### A. First session and stock Android build
 
-Create scripts/setup/check-host.sh to report architecture, RAM, disk, JDK, Git, SDK/NDK, Gradle wrapper, adb, Repo, KVM and Linux suitability without changing the host. Provide separate app and OS readiness. Generate a verified Gradle wrapper and include :apps:aadishield and :modules:policy in settings.
+Create scripts/setup/check-host.sh to report architecture, RAM, disk, JDK, Git, SDK/NDK, Gradle wrapper, adb, Repo, KVM and Linux suitability without changing the host. Provide separate app and OS readiness. Generate a verified Gradle wrapper and include :apps:os11shield and :modules:policy in settings.
 
 ~~~bash
 git status --short
 bash scripts/setup/check-host.sh
 ./gradlew --version
-./gradlew :modules:policy:test :apps:aadishield:lintDebug \
-  :apps:aadishield:testDebugUnitTest :apps:aadishield:assembleDebug
+./gradlew :modules:policy:test :apps:os11shield:lintDebug \
+  :apps:os11shield:testDebugUnitTest :apps:os11shield:assembleDebug
 adb devices -l
 export ANDROID_SERIAL='<approved-test-device>'
-adb -s "$ANDROID_SERIAL" install -r apps/aadishield/build/outputs/apk/debug/aadishield-debug.apk
-./gradlew :apps:aadishield:connectedDebugAndroidTest
+adb -s "$ANDROID_SERIAL" install -r apps/os11shield/build/outputs/apk/debug/os11shield-debug.apk
+./gradlew :apps:os11shield:connectedDebugAndroidTest
 ~~~
 
 Use a debug application ID suffix and test-only identity on development images. Never overwrite a production installation with debug signing. Open the app normally, explain local VPN consent, enable protection, run controlled DNS and traffic tests and inspect the persistent notification. Real users install a verified release APK through Android's installer or approved distribution channel, with no ADB dependency. Document cancellation and uninstall behavior, VPN removal and lockdown recovery.
@@ -290,7 +290,7 @@ adb devices -l
 
 Choose the Cuttlefish serial explicitly, wait for sys.boot_completed=1 with a timeout, collect baseline results and stop with stop_cvd. Generate scripts/build/aosp.sh, scripts/test/cuttlefish.sh and scripts/test/sensor-probes.sh with branch-specific command validation. Repeat with the pinned OS11 manifest and compare. Avoid unsupported Mac-native full builds.
 
-### C. Preinstall and independently update AadiShield
+### C. Preinstall and independently update OS11Shield
 
 1. Produce a release APK with a dedicated APK signing key using controlled CI. Run Gradle release tests, assembleRelease and Android Build Tools apksigner verify --verbose --print-certs. Record SHA-256, signing lineage, versionCode, versionName, minimum OS bridge and schema versions. Keep private keys offline or in managed signing infrastructure.
 2. Import the verified artifact as a Soong android_app_import using presigned: true and product_specific: true where supported. Add the module to PRODUCT_PACKAGES in the device product configuration. Install as a regular product app. Avoid platform signing, shared system UID and privileged allowlists. Validate alignment, dex handling and resulting installed certificate against the original. Include a tested factory filter baseline and a separate OS bridge service.
@@ -310,7 +310,7 @@ Stage internal → developer preview → beta → stable. Publish hashes, suppor
 
 ## 11. Required first deliverables and reference checks
 
-Create docs/architecture/{system-overview,sensor-guard,network-guard,privacy-engine,aadishield-bridge,browser,filter-updates}.md, docs/security/{threat-model,security-baseline}.md, docs/development/{build-environment,aosp-version-selection,testing-strategy,risk-register}.md, docs/devices/device-support-strategy.md, docs/compatibility/{apps,sensors,network}.md and docs/releases/{apk,ota,filters,recovery}.md as work progresses. Threat model untrusted APKs, confused deputies, malicious filters, compromised distribution, shared identities, hostile networks, physical access, logs, firmware and service crashes. Record residual risks and trust assumptions.
+Create docs/architecture/{system-overview,sensor-guard,network-guard,privacy-engine,os11shield-bridge,browser,filter-updates}.md, docs/security/{threat-model,security-baseline}.md, docs/development/{build-environment,aosp-version-selection,testing-strategy,risk-register}.md, docs/devices/device-support-strategy.md, docs/compatibility/{apps,sensors,network}.md and docs/releases/{apk,ota,filters,recovery}.md as work progresses. Threat model untrusted APKs, confused deputies, malicious filters, compromised distribution, shared identities, hostile networks, physical access, logs, firmware and service crashes. Record residual risks and trust assumptions.
 
 Check these primary references again at implementation time. Record date, pinned versions and any changed platform or distribution rules.
 

@@ -2,7 +2,7 @@
 
 Status: proposed. The engine choice waits for the prototype in [ADR 0004](../decisions/0004-browser-and-packet-stack.md).
 
-One module serves AadiShield on stock phones and the OS11 browser. Filter rules are data. Code ships only inside signed app releases.
+One module serves OS11Shield on stock phones and the OS11 browser. Filter rules are data. Code ships only inside signed app releases.
 
 ## What is promised
 

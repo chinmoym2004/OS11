@@ -1,4 +1,4 @@
-# AadiShield releases
+# OS11Shield releases
 
 Status: proposed. Release builds are unsigned and no signing key exists.
 
@@ -11,9 +11,9 @@ Status: proposed. Release builds are unsigned and no signing key exists.
 ## Decide before the first public release
 
 - **Signing identity.** Different signers cannot update each other. Decide on Play signing before anyone installs a build.
-- **Application ID.** `com.aaditech.aadishield` is a proposal. Verify ownership first.
+- **Application ID.** `com.aaditech.os11shield` is a proposal. Verify ownership first.
 - **Channel.** Direct distribution first, because Play policy may refuse the full app (R10).
 
-Debug builds use `com.aaditech.aadishield.debug`, so they never overwrite a real installation.
+Debug builds use `com.aaditech.os11shield.debug`, so they never overwrite a real installation.
 
 On OS11 the same signed file is imported as a regular product app with `presigned: true`. It gets no platform signature and no privileged permissions. Compare its certificate after the build with the original.

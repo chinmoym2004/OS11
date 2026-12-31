@@ -13,7 +13,7 @@ flowchart LR
     COMP -- fail --> KEEP
 ```
 
-- **Schedule:** unique periodic work `aadishield.filter.refresh.v1`, every 24 hours with jitter, network required. Launch and reconnect queue one deduplicated catch-up job. Android may delay it, so no exact time is promised.
+- **Schedule:** unique periodic work `os11shield.filter.refresh.v1`, every 24 hours with jitter, network required. Launch and reconnect queue one deduplicated catch-up job. Android may delay it, so no exact time is promised.
 - **Staleness:** shown after 48 hours.
 - **Manifest:** schema, channel, increasing sequence, issue and expiry times, minimum engine version, size, digest, URL, source notices, key ID.
 - **Keys:** separate from the APK and OTA keys, with a rotation and revocation process.

@@ -29,8 +29,8 @@ jobs:
         run: >
           ./gradlew
           :modules:policy:test
-          :apps:aadishield:lintDebug
-          :apps:aadishield:testDebugUnitTest
-          :apps:aadishield:assembleDebug
-          :apps:aadishield:assembleRelease
-          :apps:aadishield:assembleDebugAndroidTest
+          :apps:os11shield:lintDebug
+          :apps:os11shield:testDebugUnitTest
+          :apps:os11shield:assembleDebug
+          :apps:os11shield:assembleRelease
+          :apps:os11shield:assembleDebugAndroidTest

@@ -1,5 +1,7 @@
 # VPN life cycle prototype on Android 10, 14 and 16
 
+*Recorded before the app was renamed from AadiShield to OS11Shield. Names, paths and hashes are as they were. Current builds use `os11shield` in their place.*
+
 Date: 2026-12-31. Result: **pass, on virtual hardware only**. This says nothing about physical phones.
 
 The prototype opens and closes a local tunnel. It **does not forward, filter or read traffic**. Only documentation addresses (`192.0.2.0/24` and `2001:db8::/32`) are routed into it.

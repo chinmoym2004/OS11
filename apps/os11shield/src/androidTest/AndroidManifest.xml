@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A second VPN app. The test APK has its own application ID, so Android sees a real rival. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="com.aaditech.os11shield.rival.TakeOverActivity"
+            android:exported="true" />
+        <service
+            android:name="com.aaditech.os11shield.rival.RivalVpnService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

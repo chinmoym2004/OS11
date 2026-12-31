@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reports whether this host can build the AadiShield app and OS11.
+# Reports whether this host can build the OS11Shield app and OS11.
 # Read-only: installs nothing, starts no daemon, contacts no network, touches no device.
 #
 # Usage: check-host.sh [--require app|os]
@@ -10,7 +10,7 @@ set -euo pipefail
 # AOSP minimums from https://source.android.com/docs/setup/start/requirements (checked 2026-12-30).
 readonly OS_MIN_RAM_GB=64
 readonly OS_MIN_DISK_GB=400
-# AGP 9.5 minimum JDK; compileSdk in apps/aadishield/build.gradle.kts.
+# AGP 9.5 minimum JDK; compileSdk in apps/os11shield/build.gradle.kts.
 readonly APP_MIN_JDK=17
 readonly APP_PLATFORM="android-37"
 

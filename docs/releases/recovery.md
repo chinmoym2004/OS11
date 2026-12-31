@@ -4,11 +4,11 @@ Status: outline. No procedure here has been tested, and there is no device to re
 
 | Problem | Intended recovery |
 |---|---|
-| App update breaks AadiShield on stock Android | Install a fixed, higher version. Uninstalling removes the VPN |
+| App update breaks OS11Shield on stock Android | Install a fixed, higher version. Uninstalling removes the VPN |
 | Network blocked after removing the app with lockdown on | Turn off "Block connections without VPN" in Android's VPN settings |
 | Policy blocks too much | Offline reset in the app. On OS11 also in system settings |
 | Bad filter bundle | Previous good snapshot stays active |
-| AadiShield broken on OS11 | OS controls keep working. Removing updates restores the factory version |
+| OS11Shield broken on OS11 | OS controls keep working. Removing updates restores the factory version |
 | Failed OTA | Automatic return to the previous slot |
 | Device does not boot | Signed factory image for that exact model, with the maker's procedure |
 

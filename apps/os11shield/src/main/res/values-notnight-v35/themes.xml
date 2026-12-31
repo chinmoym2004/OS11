@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edge-to-edge puts our light background behind the status bar, so its icons must be dark. -->
+    <style name="Theme.OS11Shield" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

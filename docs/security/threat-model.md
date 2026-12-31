@@ -19,8 +19,8 @@ The boot chain, kernel, system_server, media and network services, SystemUI, the
 | T03 | An app acts through a more trusted app | Check the full attribution chain | Apps that legitimately pass data on |
 | T04 | An app fakes a server name to match an allow rule | App-supplied names never grant. Tested in the evaluator | Encrypted names give no evidence |
 | T05 | An app floods prompts | Stable prompt keys, tested. Per-app cap, proposed | One prompt per new address until the cap |
-| T06 | A malicious app calls the bridge | Signer, UID and user checks per call. No sensor calls exist | Bugs in AadiShield itself |
-| T07 | AadiShield is compromised | The OS validates policy and never delegates sensors | It can weaken network rules and read network history |
+| T06 | A malicious app calls the bridge | Signer, UID and user checks per call. No sensor calls exist | Bugs in OS11Shield itself |
+| T07 | OS11Shield is compromised | The OS validates policy and never delegates sensors | It can weaken network rules and read network history |
 | T08 | A malicious or corrupted filter bundle | Signature, sequence, bounds, canaries, last good copy | A compromised publisher can block or unblock sites until revoked |
 | T09 | A tampered APK or OTA | Separate keys, signature and rollback checks | Theft of a signing key |
 | T10 | A hostile network | Strict encrypted DNS without fallback, bounded parsers | Traffic analysis |

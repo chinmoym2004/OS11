@@ -1,5 +1,7 @@
 # Instrumented launch test on Android 10 and 16
 
+*Recorded before the app was renamed from AadiShield to OS11Shield. Names, paths and hashes are as they were. Current builds use `os11shield` in their place.*
+
 Date: 2026-12-31. Result: **pass, on virtual hardware only**. This says nothing about physical phones.
 
 | Item | API 29 | API 36 |

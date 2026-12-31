@@ -6,7 +6,8 @@ Nothing has been released.
 
 ### Changed
 - The source repository is public, and security problems can be reported privately through GitHub.
-- The project and the operating system are now called OS11. They were AadiOS. The app is still AadiShield, and its application ID is unchanged.
+- The project and the operating system are now called OS11. They were AadiOS.
+- The app is now called OS11Shield. It was AadiShield. Its application ID changed from `com.aaditech.aadishield` to `com.aaditech.os11shield`, so Android treats it as a different app: uninstall any earlier debug build yourself.
 
 ### Fixed
 - The build now works with an empty Gradle cache. Four dependency checksums were missing.
@@ -16,7 +17,7 @@ Nothing has been released.
 - Instrumented launch test, passing on Android 10 and 16 emulators.
 - Apache 2.0 licence, code of conduct, issue and pull request templates, and a GitHub Actions build.
 - Reference policy evaluator with the five-tier decision order, and golden vectors with a JSON schema.
-- AadiShield app shell. It has no protection, and says so on screen.
+- OS11Shield app shell. It has no protection, and says so on screen.
 - Gradle build with pinned versions, a pinned wrapper checksum and SHA-256 verification of every dependency.
 - Read-only host check with separate verdicts for the app and the OS.
 - First emulator evidence: the debug app installs and launches on stock Android 16.

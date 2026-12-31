@@ -9,7 +9,7 @@ Never claim more than you tested. An emulator result is not a phone result, and 
 ## Before you submit
 
 ```bash
-./gradlew :modules:policy:test :apps:aadishield:lintDebug :apps:aadishield:testDebugUnitTest :apps:aadishield:assembleDebug
+./gradlew :modules:policy:test :apps:os11shield:lintDebug :apps:os11shield:testDebugUnitTest :apps:os11shield:assembleDebug
 ```
 
 - Every behaviour change needs a test that fails without it.
@@ -22,7 +22,7 @@ Never claim more than you tested. An emulator result is not a phone result, and 
 Versions live in `gradle/libs.versions.toml` and checksums in `gradle/verification-metadata.xml`. After changing a version, regenerate the checksums, review the diff, and check the licence against [upstream and licences](docs/development/upstream-and-licences.md):
 
 ```bash
-GRADLE_USER_HOME="$(mktemp -d)" ./gradlew --no-daemon --write-verification-metadata sha256 :modules:policy:test :apps:aadishield:lintDebug :apps:aadishield:testDebugUnitTest :apps:aadishield:assembleDebug :apps:aadishield:assembleRelease :apps:aadishield:assembleDebugAndroidTest
+GRADLE_USER_HOME="$(mktemp -d)" ./gradlew --no-daemon --write-verification-metadata sha256 :modules:policy:test :apps:os11shield:lintDebug :apps:os11shield:testDebugUnitTest :apps:os11shield:assembleDebug :apps:os11shield:assembleRelease :apps:os11shield:assembleDebugAndroidTest
 ```
 
 The empty `GRADLE_USER_HOME` matters. With a warm cache Gradle leaves out files it has already read, and the build then fails for everyone else. It downloads everything again, so expect several minutes.

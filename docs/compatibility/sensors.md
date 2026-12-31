@@ -1,6 +1,6 @@
 # Sensor path coverage
 
-OS11 only. AadiShield does not control sensors on stock Android; it links to Android's settings.
+OS11 only. OS11Shield does not control sensors on stock Android; it links to Android's settings.
 
 **Every path is untested.** The table follows acceptance test S03.
 

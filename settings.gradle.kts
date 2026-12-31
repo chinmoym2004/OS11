@@ -23,4 +23,4 @@ dependencyResolutionManagement {
 rootProject.name = "os11"
 
 include(":modules:policy")
-include(":apps:aadishield")
+include(":apps:os11shield")

@@ -9,7 +9,7 @@ Status words: **proposed**, **implemented** (code exists), **built**, **tested**
 | Item | Status |
 |---|---|
 | Policy evaluator, `modules/policy` | Tested |
-| AadiShield app shell | Tested on virtual hardware: an automated launch test passes on stock API 29, 34 and 36 emulators |
+| OS11Shield app shell | Tested on virtual hardware: an automated launch test passes on stock API 29, 34 and 36 emulators |
 | VPN life cycle prototype | Tested on virtual hardware: API 29, 34 and 36. Start, pause, resume, stop, refusal and takeover work. It forwards and filters nothing |
 | Dependency checksums | Tested: a clean copy builds, a tampered checksum fails the build |
 | Host check | Tested on macOS. Its Linux path was only exercised with stubbed commands |
@@ -31,13 +31,15 @@ Command: `bash scripts/setup/check-host.sh`
 
 ## Evidence
 
-Emulator runs, 2026-12-31: [VPN life cycle on API 29, 34 and 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/vpn-lifecycle/README.md), [automated launch test on API 29 and 36](test-results/0.1.0-phase0-debug/emulator-api29-arm64/instrumented-launch/README.md) and the earlier [manual launch on API 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/install-launch/README.md). With the VPN prototype in the working tree, the policy tests, app unit test, lint, debug build and release build passed again on 2026-12-31. GitHub has not built it yet. The checks below ran on 2026-12-30, before a small theme change and the rename from AadiOS to OS11. After both, the policy tests, app unit test, lint, debug build and release build passed again in the working tree. The local clean-copy build and evaluator fault injection were not repeated.
+**Rename, 2026-12-31:** the app was called AadiShield and is now OS11Shield, with application ID `com.aaditech.os11shield`. Evidence recorded before that keeps the old name, paths and hashes. After the rename, in the working tree, the policy tests, lint, app unit test, and debug, release and test APK builds passed, and all 10 instrumented tests passed on the API 29, 34 and 36 emulators. Debug APK SHA-256: `598c15d433b43d2633e3200339035f004255e64569808c4cfcafa685865a52d4`. GitHub has not built the rename yet.
+
+Emulator runs, 2026-12-31: [VPN life cycle on API 29, 34 and 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/vpn-lifecycle/README.md), [automated launch test on API 29 and 36](test-results/0.1.0-phase0-debug/emulator-api29-arm64/instrumented-launch/README.md) and the earlier [manual launch on API 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/install-launch/README.md). With the VPN prototype in the working tree, the policy tests, app unit test, lint, debug build and release build passed again on 2026-12-31. GitHub then built it. The checks below ran on 2026-12-30, before a small theme change and the rename from AadiOS to OS11. After both, the policy tests, app unit test, lint, debug build and release build passed again in the working tree. The local clean-copy build and evaluator fault injection were not repeated.
 
 Host: Mac Studio, Apple M3 Ultra, 96 GB, macOS 27.2.1. These runs came before the first commit, so there is no revision to cite.
 
 | Check | Result |
 |---|---|
-| `:modules:policy:test`, `:apps:aadishield:lintDebug`, `testDebugUnitTest`, `assembleDebug`, `assembleRelease` in a clean copy, build cache off | Success, 97 tasks executed. The user-level Gradle dependency cache was warm |
+| `:modules:policy:test`, `:apps:os11shield:lintDebug`, `testDebugUnitTest`, `assembleDebug`, `assembleRelease` in a clean copy, build cache off | Success, 97 tasks executed. The user-level Gradle dependency cache was warm |
 | Policy tests | 14 passed, 0 failed, 0 skipped |
 | Golden decision vectors | 110 cases, valid against the schema |
 | Fault injection | 81 deliberate faults in the evaluator, all caught by the tests |
@@ -47,6 +49,7 @@ Host: Mac Studio, Apple M3 Ultra, 96 GB, macOS 27.2.1. These runs came before th
 | Release APK | 2.3 MiB, unsigned by design |
 | Tampered JUnit checksum | Build failed as intended |
 | [GitHub build](https://github.com/chinmoym2004/OS11/actions/runs/52933120623) of `79489a8`, 2026-12-31, Ubuntu 24.04: policy tests, lint, app unit test, debug, release and test APK builds | Success in 3m 18s |
+| [GitHub build](https://github.com/chinmoym2004/OS11/actions/runs/53014859030) of `1f4c5ad`, the VPN prototype, 2026-12-31: same tasks | Success in 1m 51s |
 
 The fault injection script was a throwaway and is not in the repository.
 
@@ -58,6 +61,7 @@ The fault injection script was a throwaway and is not in the repository.
 - The first GitHub build failed: checksums for three dependency files were missing, because they had been generated with a warm Gradle cache. Regenerated from an empty cache, which added four files. Their hashes match Maven Central. The earlier clean-copy build could not show this, because its cache was warm too.
 - The first VPN test run hung on API 29: the test waited for a screen that had already closed itself. Fixed, and rerun on all three versions.
 - While the VPN is paused, Android does not tell the app that another VPN took over. The app finds out only on Resume. The screen can say "paused" when the slot is already lost.
+- Lint rejected the new app name: it reads "OS11" as a misspelt "OS!!". That check is switched off for the app name only.
 - Two fault runs each missed one fault. Each now has a vector.
 
 ## Not done in phase 0
@@ -66,14 +70,14 @@ The fault injection script was a throwaway and is not in the repository.
 - AOSP paths in the documents were confirmed to exist. Their code was not reviewed.
 - Several facts are marked *not verified* in the documents that use them.
 - No lockfiles, no SBOM. CI does not run the emulator tests.
-- The names OS11 and AadiShield, the application ID and trademark availability have not been checked for ownership.
+- The names OS11 and OS11Shield, the application ID and trademark availability have not been checked for ownership.
 
 ## Next task
 
 Smallest next build command:
 
 ```bash
-./gradlew :modules:policy:test :apps:aadishield:assembleDebug
+./gradlew :modules:policy:test :apps:os11shield:assembleDebug
 ```
 
 Then prototype the packet stack (app track): gVisor netstack against smoltcp, forwarding TCP and UDP to a local echo server. Until one works, the VPN must not get a default route. The phase 1 traffic and performance baseline is also still open. The OS track needs a Linux host first.

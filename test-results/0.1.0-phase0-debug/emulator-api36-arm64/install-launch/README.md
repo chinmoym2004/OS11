@@ -1,5 +1,7 @@
 # Install and launch on a stock emulator
 
+*Recorded before the app was renamed from AadiShield to OS11Shield. Names, paths and hashes are as they were. Current builds use `os11shield` in their place.*
+
 Date: 2026-12-31. Result: **pass, on virtual hardware only**. This says nothing about physical phones.
 
 | Item | Value |
