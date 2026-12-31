@@ -5,10 +5,10 @@ Two tracks run in parallel after phase 0. A phase closes only when the evidence 
 | Phase | App track | OS track | State |
 |---|---|---|---|
 | 0 Discovery | Toolchain, app shell, policy evaluator | Version choice, source map, threat model | Done, except that no OS source has been read |
-| 1 Baseline | Install the APK on a stock emulator, measure a baseline | Clean AOSP build, Cuttlefish boot | App: launch test passes on API 29 and 36, baseline not measured. OS: blocked, no Linux build host |
+| 1 Baseline | Install the APK on a stock emulator, measure a baseline | Clean AOSP build, Cuttlefish boot | App: launch test passes on API 29, 34 and 36, baseline not measured. OS: blocked, no Linux build host |
 | 2 Camera gate | n/a | SensorGuard and trusted dialog | Not started |
 | 3 Microphone and calls | n/a | Audio gate, call policy, indicators | Not started |
-| 4 Traffic | Local VPN forwarding, live view | Native flow instrumentation | Not started |
+| 4 Traffic | Local VPN forwarding, live view | Native flow instrumentation | App: only a VPN life cycle prototype, no forwarding. OS: not started |
 | 5 DNS and firewall | DNS engine, signed filter updates, tracker scan | Native enforcement of the same policy | Not started |
 | 6 Browser | Protected browser, YouTube web fixtures | Reuse in the OS11 browser | Not started |
 | 7 Privacy Center | Full UI, independent update | Bridge, preinstall | Not started |
@@ -18,12 +18,11 @@ Two tracks run in parallel after phase 0. A phase closes only when the evidence 
 ## Next on the app track
 
 1. Measure the baseline traffic and performance that phase 1 requires.
-2. Prototype foreground service timing for a VPN service on API 29, 34 and 36.
-3. Prototype the packet stack: gVisor netstack against smoltcp, forwarding TCP and UDP to a local echo server. This decides [ADR 0004](docs/decisions/0004-browser-and-packet-stack.md).
-4. Prototype blocking `webRequest` in embedded GeckoView.
-5. Run the launch test in CI on emulators. CI only builds and runs host tests today.
+2. Prototype the packet stack: gVisor netstack against smoltcp, forwarding TCP and UDP to a local echo server. This decides [ADR 0004](docs/decisions/0004-browser-and-packet-stack.md).
+3. Prototype blocking `webRequest` in embedded GeckoView.
+4. Run the instrumented tests in CI on emulators. CI only builds and runs host tests today.
 
-Items 2 to 4 are small experiments that come before the design that depends on them.
+Items 2 and 3 are small experiments that come before the design that depends on them. The VPN service timing experiment is done, see its [results](test-results/0.1.0-phase0-debug/emulator-api36-arm64/vpn-lifecycle/README.md).
 
 ## Next on the OS track
 

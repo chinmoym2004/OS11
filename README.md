@@ -27,7 +27,7 @@ Set `JAVA_HOME` and `ANDROID_HOME`, then:
 
 Building OS11 needs a separate x86-64 Linux machine. See [build environment](docs/development/build-environment.md).
 
-To run the launch test, start an emulator (API 29 or later) and name it explicitly, so no other attached device is touched:
+To run the instrumented tests, start an emulator (API 29 or later) and name it explicitly, so no other attached device is touched:
 
 ```bash
 ANDROID_SERIAL=emulator-5554 ./gradlew :apps:aadishield:connectedDebugAndroidTest

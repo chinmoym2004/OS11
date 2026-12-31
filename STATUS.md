@@ -9,10 +9,11 @@ Status words: **proposed**, **implemented** (code exists), **built**, **tested**
 | Item | Status |
 |---|---|
 | Policy evaluator, `modules/policy` | Tested |
-| AadiShield app shell | Tested on virtual hardware: an automated launch test passes on stock API 29 and 36 emulators |
+| AadiShield app shell | Tested on virtual hardware: an automated launch test passes on stock API 29, 34 and 36 emulators |
+| VPN life cycle prototype | Tested on virtual hardware: API 29, 34 and 36. Start, pause, resume, stop, refusal and takeover work. It forwards and filters nothing |
 | Dependency checksums | Tested: a clean copy builds, a tampered checksum fails the build |
 | Host check | Tested on macOS. Its Linux path was only exercised with stubbed commands |
-| VPN, DNS, firewall enforcement, filters, browser, Privacy Center | Proposed |
+| VPN forwarding, DNS, firewall enforcement, filters, browser, Privacy Center | Proposed |
 | SensorGuard, native network enforcement, OS bridge | Proposed. No AOSP source has been read |
 | Source repository | Public since 2026-12-31, with private vulnerability reporting on. No app or OS release has been published |
 | AOSP build and Cuttlefish | Blocked: no suitable host |
@@ -30,7 +31,7 @@ Command: `bash scripts/setup/check-host.sh`
 
 ## Evidence
 
-Emulator runs, 2026-12-31: [automated launch test on API 29 and 36](test-results/0.1.0-phase0-debug/emulator-api29-arm64/instrumented-launch/README.md) and the earlier [manual launch on API 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/install-launch/README.md). The checks below ran on 2026-12-30, before a small theme change and the rename from AadiOS to OS11. After both, the policy tests, app unit test, lint, debug build and release build passed again in the working tree. The local clean-copy build and evaluator fault injection were not repeated.
+Emulator runs, 2026-12-31: [VPN life cycle on API 29, 34 and 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/vpn-lifecycle/README.md), [automated launch test on API 29 and 36](test-results/0.1.0-phase0-debug/emulator-api29-arm64/instrumented-launch/README.md) and the earlier [manual launch on API 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/install-launch/README.md). With the VPN prototype in the working tree, the policy tests, app unit test, lint, debug build and release build passed again on 2026-12-31. GitHub has not built it yet. The checks below ran on 2026-12-30, before a small theme change and the rename from AadiOS to OS11. After both, the policy tests, app unit test, lint, debug build and release build passed again in the working tree. The local clean-copy build and evaluator fault injection were not repeated.
 
 Host: Mac Studio, Apple M3 Ultra, 96 GB, macOS 27.2.1. These runs came before the first commit, so there is no revision to cite.
 
@@ -42,7 +43,7 @@ Host: Mac Studio, Apple M3 Ultra, 96 GB, macOS 27.2.1. These runs came before th
 | Fault injection | 81 deliberate faults in the evaluator, all caught by the tests |
 | App unit tests | 1 passed. It proves only that the app links the policy module |
 | Android lint, warnings as errors | 0 issues |
-| Debug APK | 2.9 MiB after the theme change, no permissions requested, target SDK 36 |
+| Debug APK | 2.9 MiB, target SDK 36. Since the VPN prototype it requests three permissions: two for the foreground service, one for notifications |
 | Release APK | 2.3 MiB, unsigned by design |
 | Tampered JUnit checksum | Build failed as intended |
 | [GitHub build](https://github.com/chinmoym2004/OS11/actions/runs/52933120623) of `79489a8`, 2026-12-31, Ubuntu 24.04: policy tests, lint, app unit test, debug, release and test APK builds | Success in 3m 18s |
@@ -55,14 +56,16 @@ The fault injection script was a throwaway and is not in the repository.
 - A second independent review found 8 more, 4 of which let through traffic that should be blocked. All 8 are fixed and have tests. No third review has checked these fixes.
 - The first emulator run showed white status bar icons on a near-white background in light mode. Fixed for API 35 and up and rechecked on API 36. API 29 is readable too. API 30 to 34 have not been looked at.
 - The first GitHub build failed: checksums for three dependency files were missing, because they had been generated with a warm Gradle cache. Regenerated from an empty cache, which added four files. Their hashes match Maven Central. The earlier clean-copy build could not show this, because its cache was warm too.
+- The first VPN test run hung on API 29: the test waited for a screen that had already closed itself. Fixed, and rerun on all three versions.
+- While the VPN is paused, Android does not tell the app that another VPN took over. The app finds out only on Resume. The screen can say "paused" when the slot is already lost.
 - Two fault runs each missed one fault. Each now has a vector.
 
 ## Not done in phase 0
 
-- The app has not run on a phone, or on any Android version other than API 29 and 36.
+- The app has not run on a phone, or on any Android version other than API 29, 34 and 36.
 - AOSP paths in the documents were confirmed to exist. Their code was not reviewed.
 - Several facts are marked *not verified* in the documents that use them.
-- No lockfiles, no SBOM. CI does not run the emulator launch test.
+- No lockfiles, no SBOM. CI does not run the emulator tests.
 - The names OS11 and AadiShield, the application ID and trademark availability have not been checked for ownership.
 
 ## Next task
@@ -73,6 +76,6 @@ Smallest next build command:
 ./gradlew :modules:policy:test :apps:aadishield:assembleDebug
 ```
 
-Then prototype the foreground VPN service on API 29, 34 and 36 (phase 1, app track). The OS track needs a Linux host first.
+Then prototype the packet stack (app track): gVisor netstack against smoltcp, forwarding TCP and UDP to a local echo server. Until one works, the VPN must not get a default route. The phase 1 traffic and performance baseline is also still open. The OS track needs a Linux host first.
 
 **Next unresolved engineering risk:** R01 in the [risk register](docs/development/risk-register.md). Whether SensorGuard can hold an unmodified app's camera open while the user decides, or must refuse and make the app retry, is unknown until the camera service is read and tested on Cuttlefish.

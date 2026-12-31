@@ -12,7 +12,7 @@ Status: proposed. Policy evaluation exists. Nothing captures or blocks traffic.
 | Excluded apps bypass the VPN | Exclusion is never a firewall deny |
 | An address family with no address, route or DNS server is blocked, not leaked | Configure IPv4 and IPv6 explicitly |
 | Always-on and lockdown state are readable from API 29 | Report fail-closed only when lockdown is confirmed |
-| The `systemExempted` foreground service type covers VPN apps | Start timing is *not verified*. Prototype it first |
+| The `systemExempted` foreground service type covers VPN apps | Tested on API 29, 34 and 36 emulators. On API 34 and 36 the VPN consent is enough to qualify. Starting takes [milliseconds](../../test-results/0.1.0-phase0-debug/emulator-api36-arm64/vpn-lifecycle/README.md). Not tested on a phone |
 | Target SDK 37 requires a LAN permission | Stay on 36 until forwarded LAN flows are designed |
 
 Order for a new flow: parse, find the owner, attach domain evidence, evaluate, then forward or reset. Protect every upstream socket before it connects.

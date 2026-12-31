@@ -12,10 +12,11 @@ Nothing has been released.
 - The build now works with an empty Gradle cache. Four dependency checksums were missing.
 
 ### Added
+- Prototype of the local VPN life cycle with Start, Pause, Resume and Stop, tested on Android 10, 14 and 16 emulators. It does not forward, filter or protect anything. The app now requests three permissions for it.
 - Instrumented launch test, passing on Android 10 and 16 emulators.
 - Apache 2.0 licence, code of conduct, issue and pull request templates, and a GitHub Actions build.
 - Reference policy evaluator with the five-tier decision order, and golden vectors with a JSON schema.
-- AadiShield app shell. It has no permissions and no protection, and says so on screen.
+- AadiShield app shell. It has no protection, and says so on screen.
 - Gradle build with pinned versions, a pinned wrapper checksum and SHA-256 verification of every dependency.
 - Read-only host check with separate verdicts for the app and the OS.
 - First emulator evidence: the debug app installs and launches on stock Android 16.

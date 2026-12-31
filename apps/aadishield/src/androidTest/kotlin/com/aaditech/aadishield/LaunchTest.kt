@@ -1,5 +1,6 @@
 package com.aaditech.aadishield
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,7 +13,6 @@ import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -35,20 +35,27 @@ class LaunchTest {
 
         assertTrue("$shown", context.getString(R.string.shell_heading) in shown)
         assertTrue("$shown", context.getString(R.string.shell_body) in shown)
+        val claims = Capability.entries.associateWith { it.state }.filterValues { it != CapabilityState.NOT_IMPLEMENTED }
+        assertEquals(mapOf(Capability.LOCAL_VPN to CapabilityState.PROTOTYPE), claims)
         for (capability in Capability.entries) {
             val line = context.getString(
                 R.string.shell_capability,
                 context.getString(capability.label),
-                context.getString(R.string.state_not_implemented),
+                context.getString(capability.state.label),
             )
             assertTrue("missing \"$line\" in $shown", line in shown)
         }
     }
 
     @Test
-    fun requestsNoPermissions() {
+    fun requestsOnlyTheExpectedPermissions() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-        assertNull(info.requestedPermissions?.toList())
+        val expected = setOf(
+            Manifest.permission.FOREGROUND_SERVICE,
+            Manifest.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
+        assertEquals(expected, info.requestedPermissions?.toSet())
     }
 
     /** From API 35 the app draws behind the status bar, so the icons must contrast with our background. */

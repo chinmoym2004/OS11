@@ -20,3 +20,4 @@ Updated 2026-12-30. No risk has an assigned owner yet.
 | R14 | Battery managers on some phones stop VPN services | Unprotected intervals on stock Android | Test per manufacturer and report the gap honestly | Medium |
 | R15 | Dependency checksums were recorded on first download | A dependency already bad would be trusted | Compare key items with published values, add vulnerability scans | Low |
 | R16 | Banking and payment apps may refuse OS11 | Users cannot rely on it alone | Publish measured results. Never fake attestation | High |
+| R17 | While our VPN is paused, Android does not report that another VPN took over | The screen says "paused" when Resume will fail | Tested on emulators. Check `VpnService.prepare` when the screen opens, before the real UI ships | Low |

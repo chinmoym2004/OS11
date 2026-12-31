@@ -1,6 +1,6 @@
 # Network coverage
 
-**Nothing is enforced yet.** This is the expected coverage to prove or correct in phases 4 and 5.
+**Nothing is enforced yet.** A VPN prototype opens a tunnel for test addresses only. This is the expected coverage to prove or correct in phases 4 and 5.
 
 | Capability | Stock Android | OS11 |
 |---|---|---|

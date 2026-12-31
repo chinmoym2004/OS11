@@ -7,7 +7,7 @@ Claims come from tests at the matching level. An emulator result never stands in
 | Policy vectors and properties | JUnit on the JVM | 14 tests, 110 decision vectors |
 | Fault injection | Break one rule, expect a failing test | 81 of 81 caught, by a throwaway script |
 | App unit | JUnit | 1 linking test |
-| Instrumented app | Stock emulators, API 29 and up | 3 launch tests on API 29 and 36. The status bar test runs only from API 35 |
+| Instrumented app | Stock emulators, API 29 and up | 10 tests on API 29, 34 and 36: 3 for launch, 7 for the VPN life cycle. The status bar test runs only from API 35. A second VPN in the test APK plays the rival app |
 | Parser fuzzing | To be chosen with the packet stack | None |
 | Platform | Atest, CTS and VTS on Cuttlefish | Blocked |
 | Physical | Phone, router and test server counters | None |

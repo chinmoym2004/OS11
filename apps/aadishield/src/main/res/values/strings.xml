@@ -2,13 +2,31 @@
 <resources>
     <string name="app_name">AadiShield</string>
     <string name="shell_heading">Not protecting this device</string>
-    <string name="shell_body">This is a development build. It checks that the app installs and runs. It does not filter, block or monitor any traffic.</string>
+    <string name="shell_body">This is a development build. It does not filter, block or monitor any traffic.</string>
     <string name="shell_capability">%1$s: %2$s</string>
     <string name="state_not_implemented">not implemented</string>
+    <string name="state_prototype">prototype, does not protect</string>
     <string name="cap_vpn">Local VPN and firewall</string>
     <string name="cap_dns">DNS filtering</string>
     <string name="cap_filters">Daily filter updates</string>
     <string name="cap_browser">Protected browser</string>
     <string name="cap_bridge">OS11 connection</string>
     <string name="shell_version">Version %1$s, policy schema %2$d</string>
+    <string name="vpn_heading">VPN prototype</string>
+    <string name="vpn_explanation">This tests how Android starts, pauses and stops a local VPN.\n\nAndroid allows one VPN at a time, so starting this one disconnects any other VPN. Android then asks for your consent and warns that a VPN can monitor network traffic.\n\nThis prototype does not read, store or send traffic. Only test addresses that no real service uses go into it. Everything else takes its usual path, unprotected.\n\nWhile it runs, a notification lets you pause or stop it.</string>
+    <string name="vpn_status_reason">%1$s. %2$s</string>
+    <string name="vpn_stopped">VPN prototype is stopped</string>
+    <string name="vpn_running">VPN prototype is running</string>
+    <string name="vpn_paused">VPN prototype is paused</string>
+    <string name="vpn_reason_user">You stopped it.</string>
+    <string name="vpn_reason_refused">You did not allow the VPN, or Android refused it.</string>
+    <string name="vpn_reason_revoked">Another VPN took over, or it was removed in Settings.</string>
+    <string name="vpn_reason_not_authorized">Android no longer allows it. Start it again to give consent.</string>
+    <string name="vpn_reason_failed">It ended because of an error.</string>
+    <string name="vpn_start">Start</string>
+    <string name="vpn_pause">Pause</string>
+    <string name="vpn_resume">Resume</string>
+    <string name="vpn_stop">Stop</string>
+    <string name="vpn_channel">VPN status</string>
+    <string name="vpn_notification">This device is not protected. Only test addresses use the VPN.</string>
 </resources>
