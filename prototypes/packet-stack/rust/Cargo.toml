@@ -1,0 +1,20 @@
+[package]
+name = "packetlab"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+libc = "=0.2.192"
+smoltcp = { version = "=0.14.0", default-features = false, features = [
+    "std", "medium-ip", "proto-ipv4", "proto-ipv4-fragmentation", "proto-ipv6", "proto-ipv6-hbh",
+    "socket-tcp", "socket-udp",
+] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

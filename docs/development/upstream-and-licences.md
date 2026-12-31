@@ -30,8 +30,8 @@ Several of these have Play listings, some reduced. That is a precedent and not a
 
 | Component | Licence |
 |---|---|
-| gVisor netstack | Apache-2.0 |
-| smoltcp | 0BSD |
+| gVisor netstack, chosen | Apache-2.0. Its Go libraries are BSD-3-Clause or Apache-2.0 |
+| smoltcp, fallback | 0BSD. Its Rust libraries are permissive too, mostly MIT or Apache-2.0 |
 | lwIP | BSD |
 | GeckoView | MPL-2.0 |
 

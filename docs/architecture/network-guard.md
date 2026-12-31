@@ -1,12 +1,12 @@
 # Network enforcement
 
-Status: proposed. Policy evaluation exists. Nothing captures or blocks traffic.
+Status: proposed. Policy evaluation exists. OS11Shield captures and blocks nothing. A separate [packet lab](../../prototypes/packet-stack/README.md) forwards traffic on emulators.
 
 ## Stock Android: local VPN
 
 | Fact | Consequence |
 |---|---|
-| Reading the TUN device does not provide connectivity | A real packet stack must terminate and forward every flow. See [ADR 0004](../decisions/0004-browser-and-packet-stack.md) |
+| Reading the TUN device does not provide connectivity | gVisor netstack terminates and forwards every flow. See [ADR 0004](../decisions/0004-browser-and-packet-stack.md) |
 | One VPN per user or profile | Explain the replacement before asking for consent |
 | `getConnectionOwnerUid` covers only TCP and UDP and can fail | Show Unknown. Strict mode denies it |
 | Excluded apps bypass the VPN | Exclusion is never a firewall deny |

@@ -1,6 +1,6 @@
 # Network coverage
 
-**Nothing is enforced yet.** A VPN prototype opens a tunnel for test addresses only. This is the expected coverage to prove or correct in phases 4 and 5.
+**Nothing is enforced yet.** OS11Shield opens a tunnel for test addresses only. A separate lab app [forwards TCP, UDP and QUIC](../../test-results/packet-lab-debug/emulators-api29-34-36-arm64/forwarding/README.md) on emulators. This is the expected coverage to prove or correct in phases 4 and 5.
 
 | Capability | Stock Android | OS11 |
 |---|---|---|

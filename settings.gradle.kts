@@ -24,3 +24,8 @@ rootProject.name = "os11"
 
 include(":modules:policy")
 include(":apps:os11shield")
+
+// Experiments that need Go, Rust and the NDK: prototypes/packet-stack/README.md
+if (providers.gradleProperty("os11.prototypes").isPresent) {
+    include(":prototypes:packet-stack:app")
+}

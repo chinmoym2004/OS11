@@ -11,7 +11,7 @@ Date: 2026-12-30. Status: accepted. Built and tested on macOS arm64.
 | Gradle | 9.9.4 | Distribution and wrapper checksums match the published values |
 | Kotlin | 2.5.0 | Declared explicitly, because the plugin's built-in default is older |
 | JDK | 17 | Required by the plugin |
-| NDK | Not used yet | Choose when native code arrives |
+| NDK | 28.2.13676358, packet lab only | OS11Shield has no native code yet. The lab also needs Go 1.27.5 and Rust 1.101.0 |
 
 Dependencies are verified by SHA-256. The values were recorded on first download, so they detect later changes but do not prove the first download was genuine. The Gradle wrapper and the two AAPT2 entries were compared with published checksums.
 

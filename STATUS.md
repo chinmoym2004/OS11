@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-31. Phase 0 done, phase 1 started on the app track.
+Last updated: 2027-01-01. Phase 0 done, phase 1 started on the app track.
 
 Status words: **proposed**, **implemented** (code exists), **built**, **tested** (automated tests on the host), **tested on virtual hardware**, **verified on device**, **blocked**.
 
@@ -11,9 +11,10 @@ Status words: **proposed**, **implemented** (code exists), **built**, **tested**
 | Policy evaluator, `modules/policy` | Tested |
 | OS11Shield app shell | Tested on virtual hardware: an automated launch test passes on stock API 29, 34 and 36 emulators |
 | VPN life cycle prototype | Tested on virtual hardware: API 29, 34 and 36. Start, pause, resume, stop, refusal and takeover work. It forwards and filters nothing |
+| Packet lab, gVisor and smoltcp | Tested on virtual hardware: API 29, 34 and 36. [Forwards TCP, UDP and QUIC](test-results/packet-lab-debug/emulators-api29-34-36-arm64/forwarding/README.md), with four known gaps. Not part of OS11Shield |
 | Dependency checksums | Tested: a clean copy builds, a tampered checksum fails the build |
 | Host check | Tested on macOS. Its Linux path was only exercised with stubbed commands |
-| VPN forwarding, DNS, firewall enforcement, filters, browser, Privacy Center | Proposed |
+| VPN forwarding in OS11Shield, DNS, firewall enforcement, filters, browser, Privacy Center | Proposed |
 | SensorGuard, native network enforcement, OS bridge | Proposed. No AOSP source has been read |
 | Source repository | Public since 2026-12-31, with private vulnerability reporting on. No app or OS release has been published |
 | AOSP build and Cuttlefish | Blocked: no suitable host |
@@ -31,9 +32,11 @@ Command: `bash scripts/setup/check-host.sh`
 
 ## Evidence
 
-**Rename, 2026-12-31:** the app was called AadiShield and is now OS11Shield, with application ID `com.aaditech.os11shield`. Evidence recorded before that keeps the old name, paths and hashes. After the rename, in the working tree, the policy tests, lint, app unit test, and debug, release and test APK builds passed, and all 10 instrumented tests passed on the API 29, 34 and 36 emulators. Debug APK SHA-256: `598c15d433b43d2633e3200339035f004255e64569808c4cfcafa685865a52d4`. GitHub has not built the rename yet.
+**Rename, 2026-12-31:** the app was called AadiShield and is now OS11Shield, with application ID `com.aaditech.os11shield`. Evidence recorded before that keeps the old name, paths and hashes. After the rename, in the working tree, the policy tests, lint, app unit test, and debug, release and test APK builds passed, and all 10 instrumented tests passed on the API 29, 34 and 36 emulators. Debug APK SHA-256: `598c15d433b43d2633e3200339035f004255e64569808c4cfcafa685865a52d4`. [GitHub built it](https://github.com/chinmoym2004/OS11/actions/runs/53015535712) as `0f4d90f` in 2m 22s.
 
 Emulator runs, 2026-12-31: [VPN life cycle on API 29, 34 and 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/vpn-lifecycle/README.md), [automated launch test on API 29 and 36](test-results/0.1.0-phase0-debug/emulator-api29-arm64/instrumented-launch/README.md) and the earlier [manual launch on API 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/install-launch/README.md). With the VPN prototype in the working tree, the policy tests, app unit test, lint, debug build and release build passed again on 2026-12-31. GitHub then built it. The checks below ran on 2026-12-30, before a small theme change and the rename from AadiOS to OS11. After both, the policy tests, app unit test, lint, debug build and release build passed again in the working tree. The local clean-copy build and evaluator fault injection were not repeated.
+
+With the packet lab in the working tree, the OS11Shield policy tests, lint, app unit test, and debug, release and test APK builds passed on 2027-01-01. Its emulator tests were not repeated, because its code did not change. GitHub does not build the lab.
 
 Host: Mac Studio, Apple M3 Ultra, 96 GB, macOS 27.2.1. These runs came before the first commit, so there is no revision to cite.
 
@@ -64,6 +67,9 @@ The fault injection script was a throwaway and is not in the repository.
 - Lint rejected the new app name: it reads "OS11" as a misspelt "OS!!". That check is switched off for the app name only.
 - Two fault runs each missed one fault. Each now has a vector.
 
+- One packet lab run failed because a deliberately broken build had left files in the build cache. That run was discarded, the cache separated and everything rerun.
+- The packet lab found sizes and packet types that each stack loses. They are listed in its results and in R18.
+
 ## Not done in phase 0
 
 - The app has not run on a phone, or on any Android version other than API 29, 34 and 36.
@@ -80,6 +86,6 @@ Smallest next build command:
 ./gradlew :modules:policy:test :apps:os11shield:assembleDebug
 ```
 
-Then prototype the packet stack (app track): gVisor netstack against smoltcp, forwarding TCP and UDP to a local echo server. Until one works, the VPN must not get a default route. The phase 1 traffic and performance baseline is also still open. The OS track needs a Linux host first.
+The packet stack is chosen: gVisor, see [ADR 0004](docs/decisions/0004-browser-and-packet-stack.md). Next on the app track, fix its lost UDP sizes (R18), then bring it into OS11Shield. Until the conditions in ADR 0004 are met, the VPN in OS11Shield must not get a default route. The phase 1 traffic and performance baseline is also still open. The OS track needs a Linux host first.
 
 **Next unresolved engineering risk:** R01 in the [risk register](docs/development/risk-register.md). Whether SensorGuard can hold an unmodified app's camera open while the user decides, or must refuse and make the app retry, is unknown until the camera service is read and tested on Cuttlefish.

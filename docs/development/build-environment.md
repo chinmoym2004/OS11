@@ -22,6 +22,8 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 
 Gradle will not download SDK parts by itself (`android.builder.sdkDownload=false`), so the build cannot change the host.
 
+The [packet lab](../../prototypes/packet-stack/README.md) is left out of the normal build. It needs Go, Rust and an NDK as well.
+
 ## OS
 
 | | Minimum | Preferred |

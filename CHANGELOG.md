@@ -13,6 +13,7 @@ Nothing has been released.
 - The build now works with an empty Gradle cache. Four dependency checksums were missing.
 
 ### Added
+- Packet lab: a separate test app that forwards TCP, UDP and QUIC through gVisor and smoltcp on Android 10, 14 and 16 emulators. gVisor was chosen. OS11Shield does not use it yet, and the normal build leaves it out.
 - Prototype of the local VPN life cycle with Start, Pause, Resume and Stop, tested on Android 10, 14 and 16 emulators. It does not forward, filter or protect anything. The app now requests three permissions for it.
 - Instrumented launch test, passing on Android 10 and 16 emulators.
 - Apache 2.0 licence, code of conduct, issue and pull request templates, and a GitHub Actions build.

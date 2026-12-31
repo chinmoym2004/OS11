@@ -1,0 +1,211 @@
+package com.aaditech.os11.packetlab
+
+import android.os.ParcelFileDescriptor
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import android.system.StructPollfd
+import java.io.FileDescriptor
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.nio.ByteBuffer
+import kotlin.random.Random
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+
+/** Packets that Android's own sockets would never send, written straight into the forwarder. */
+@RunWith(Parameterized::class)
+class PacketTest(private val stack: String) {
+    private val lab = Lab(stack)
+    private val servers = Servers()
+    private val ours = FileDescriptor()
+
+    private fun start(testNetworks: Boolean) {
+        val theirs = FileDescriptor()
+        Os.socketpair(OsConstants.AF_UNIX, OsConstants.SOCK_SEQPACKET, 0, ours, theirs)
+        ParcelFileDescriptor.dup(theirs).use { assertTrue(lab.service.startPackets(it, testNetworks)) }
+        Os.close(theirs)
+    }
+
+    @After fun end() {
+        lab.close()
+        servers.close()
+        if (ours.valid()) Os.close(ours)
+    }
+
+    private fun checksum(vararg parts: ByteArray): Int {
+        var sum = 0L
+        for (part in parts) for (i in part.indices) sum += (part[i].toInt() and 255) shl if (i % 2 == 0) 8 else 0
+        while (sum > 0xffff) sum = (sum and 0xffff) + (sum shr 16)
+        return sum.toInt().inv() and 0xffff
+    }
+
+    /** An IP packet with correct checksums. [before] holds IPv6 extension headers, the first of type [first]. */
+    private fun ip(from: InetAddress, to: InetAddress, protocol: Int, body: ByteArray, before: ByteArray = byteArrayOf(), first: Int = protocol): ByteArray {
+        val pseudo = from.address + to.address + byteArrayOf(0, protocol.toByte(), (body.size shr 8).toByte(), body.size.toByte())
+        val at = if (protocol == TCP) 16 else 6
+        val sum = checksum(pseudo, body)
+        body[at] = (sum shr 8).toByte()
+        body[at + 1] = sum.toByte()
+        val length = body.size + before.size
+        if (from.address.size == 16) {
+            return ByteBuffer.allocate(40 + length).putInt(0x60000000).putShort(length.toShort()).put(first.toByte()).put(64)
+                .put(from.address).put(to.address).put(before).put(body).array()
+        }
+        val packet = ByteBuffer.allocate(20 + length).put(0x45).put(0).putShort((20 + length).toShort()).putInt(0)
+            .put(64).put(protocol.toByte()).putShort(0).put(from.address).put(to.address).put(body).array()
+        fixHeader(packet)
+        return packet
+    }
+
+    private fun fixHeader(packet: ByteArray) {
+        val size = ((packet[0].toInt() and 15) * 4).coerceIn(20, packet.size)
+        packet[10] = 0
+        packet[11] = 0
+        val sum = checksum(packet.copyOf(size))
+        packet[10] = (sum shr 8).toByte()
+        packet[11] = sum.toByte()
+    }
+
+    private fun syn(from: Int, to: Int): ByteArray = ByteBuffer.allocate(24).putShort(from.toShort()).putShort(to.toShort())
+        .putInt(1000).putInt(0).put(0x60).put(2).putShort(-1).putInt(0).put(2).put(4).putShort(1400).array()
+
+    private fun udp(from: Int, to: Int, data: ByteArray): ByteArray = ByteBuffer.allocate(8 + data.size)
+        .putShort(from.toShort()).putShort(to.toShort()).putShort((8 + data.size).toShort()).putShort(0).put(data).array()
+
+    private fun send(packet: ByteArray) = Os.write(ours, packet, 0, packet.size)
+
+    /** The next packet for which [wanted] holds, or null when none comes. */
+    private fun receive(timeoutMs: Int = 1500, wanted: (ByteArray) -> Boolean = { true }): ByteArray? {
+        val end = System.nanoTime() + timeoutMs * 1_000_000L
+        val buffer = ByteArray(65535)
+        while (true) {
+            val left = ((end - System.nanoTime()) / 1_000_000).toInt()
+            val poll = StructPollfd().apply { fd = ours; events = OsConstants.POLLIN.toShort() }
+            if (left <= 0 || Os.poll(arrayOf(poll), left) == 0) return null
+            val packet = buffer.copyOf(Os.read(ours, buffer, 0, buffer.size))
+            if (wanted(packet)) return packet
+        }
+    }
+
+    private fun port(packet: ByteArray, at: Int) =
+        ((packet[at].toInt() and 255) shl 8) or (packet[at + 1].toInt() and 255)
+
+    /** The TCP flags of the answer to a connection attempt. */
+    private fun answer(from: InetAddress, to: InetAddress, fromPort: Int, toPort: Int): Int? {
+        val header = if (from.address.size == 4) 20 else 40
+        send(ip(from, to, TCP, syn(fromPort, toPort)))
+        return receive { it.size >= header + 20 && it[if (header == 20) 9 else 6].toInt() == TCP && port(it, header + 2) == fromPort }
+            ?.get(header + 13)?.toInt()
+    }
+
+    private fun assertStillForwards() {
+        assertEquals(0x12, answer(CLIENT_4, TEST_4, 40001, servers.tcpEcho(LOOPBACK_4)))
+        assertEquals(0x12, answer(CLIENT_6, TEST_6, 40002, servers.tcpEcho(LOOPBACK_6)))
+    }
+
+    @Test fun survivesDamagedPackets() {
+        start(testNetworks = true)
+        // Nothing listens on port 9 of loopback, so whatever gets through ends there.
+        val good = listOf(
+            ip(CLIENT_4, TEST_4, TCP, syn(5000, 9)), ip(CLIENT_6, TEST_6, TCP, syn(5000, 9)),
+            ip(CLIENT_4, TEST_4, UDP, udp(5000, 9, ByteArray(40))), ip(CLIENT_6, TEST_6, UDP, udp(5000, 9, ByteArray(40))),
+            ip(CLIENT_6, TEST_6, UDP, udp(5000, 9, ByteArray(40)), byteArrayOf(17, 0, 1, 4, 0, 0, 0, 0), 0),
+        )
+        val random = Random(20270101)
+        var refused = 0
+        repeat(PACKETS) { i ->
+            var packet = good[i % good.size].copyOf()
+            repeat(random.nextInt(1, 5)) {
+                // Mostly in the headers, where the lengths and offsets are.
+                packet[random.nextInt(if (random.nextInt(4) == 0) packet.size else minOf(packet.size, 60))] = random.nextInt().toByte()
+            }
+            if (random.nextInt(4) == 0) packet = packet.copyOf(random.nextInt(1, packet.size + 40))
+            // Without this nearly every IPv4 packet would stop at the first check.
+            if (packet.size >= 20 && packet[0].toInt() shr 4 == 4 && random.nextInt(4) != 0) fixHeader(packet)
+            try {
+                send(packet)
+            } catch (_: ErrnoException) {
+                refused++
+            }
+            do { val answer = receive(1) } while (answer != null)
+        }
+        assertEquals("The forwarder closed its end", 0, refused)
+        waitFor("the packets to be read") { lab.stat(PACKETS_IN) >= PACKETS / 2 }
+        report("$PACKETS damaged packets: ${lab.stat(MALFORMED)} counted as malformed")
+        assertTrue(lab.stat(MALFORMED) > 0)
+        assertStillForwards()
+    }
+
+    @Test fun dropsPacketsWithWrongChecksums() {
+        start(testNetworks = true)
+        for ((client, test, loopback) in listOf(Triple(CLIENT_4, TEST_4, LOOPBACK_4), Triple(CLIENT_6, TEST_6, LOOPBACK_6))) {
+            val packet = ip(client, test, UDP, udp(5001, servers.udpEcho(loopback), byteArrayOf(1, 2, 3, 4)))
+            send(packet)
+            assertNotNull(receive())
+            packet[packet.size - 1] = 9
+            send(packet)
+            assertNull("A damaged datagram was forwarded", receive(500))
+        }
+    }
+
+    /** An app must not reach servers through the tunnel that listen for this device only. */
+    @Test fun loopbackIsOutOfReach() {
+        start(testNetworks = false)
+        val mapped = ByteArray(10) + byteArrayOf(-1, -1, 127, 0, 0, 1)
+        val targets = listOf(
+            CLIENT_4 to LOOPBACK_4, CLIENT_4 to InetAddress.getByName("127.9.9.9"), CLIENT_4 to InetAddress.getByName("0.0.0.0"),
+            CLIENT_6 to LOOPBACK_6, CLIENT_6 to InetAddress.getByName("::"),
+            CLIENT_6 to java.net.Inet6Address.getByAddress(null, mapped, -1),
+        )
+        ServerSocket(0, 50, InetAddress.getByName("::")).use { server ->
+            server.soTimeout = 1000
+            targets.forEachIndexed { i, (from, to) ->
+                val flags = answer(from, to, 6000 + i, server.localPort)
+                assertTrue("$to answered with flags $flags", flags == null || flags and 2 == 0)
+                send(ip(from, to, UDP, udp(6000 + i, servers.udpEcho(LOOPBACK_4), byteArrayOf(1))))
+                assertNull("$to answered over UDP", receive(300) { it[if (it[0].toInt() shr 4 == 4) 9 else 6].toInt() == UDP })
+            }
+            assertTrue(runCatching { server.accept() }.isFailure)
+        }
+    }
+
+    private fun assertDelivered(what: String, first: Int, before: ByteArray, port: Int) {
+        send(ip(CLIENT_6, TEST_6, UDP, udp(5002, port, what.toByteArray()), before, first))
+        val answer = receive { it[6].toInt() == UDP }
+        assertNotNull("Not delivered: $what", answer)
+        assertEquals(what, answer!!.decodeToString(48, answer.size))
+    }
+
+    @Test fun ipv6HopByHopHeader() {
+        start(testNetworks = true)
+        assertDelivered("hop-by-hop options", 0, byteArrayOf(17, 0, 1, 4, 0, 0, 0, 0), servers.udpEcho(LOOPBACK_6))
+    }
+
+    @Test fun ipv6DestinationOptions() = knownGap(stack == "smoltcp", "$stack: IPv6 destination options") {
+        start(testNetworks = true)
+        assertDelivered("destination options", 60, byteArrayOf(17, 0, 1, 4, 0, 0, 0, 0), servers.udpEcho(LOOPBACK_6))
+    }
+
+    @Test fun ipv6AtomicFragment() = knownGap(stack == "smoltcp", "$stack: IPv6 atomic fragments") {
+        start(testNetworks = true)
+        assertDelivered("a fragment header", 44, byteArrayOf(17, 0, 0, 0, 0, 0, 0, 1), servers.udpEcho(LOOPBACK_6))
+    }
+
+    companion object {
+        private const val TCP = 6
+        private const val UDP = 17
+        private const val PACKETS = 20_000
+        private val CLIENT_4 = InetAddress.getByName(LabVpnService.ADDRESS_4)
+        private val CLIENT_6 = InetAddress.getByName(LabVpnService.ADDRESS_6)
+
+        @JvmStatic @Parameterized.Parameters(name = "{0}")
+        fun stacks() = listOf("gvisor", "smoltcp")
+    }
+}
