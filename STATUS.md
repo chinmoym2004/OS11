@@ -44,6 +44,7 @@ Host: Mac Studio, Apple M3 Ultra, 96 GB, macOS 27.2.1. These runs came before th
 | Debug APK | 2.9 MiB after the theme change, no permissions requested, target SDK 36 |
 | Release APK | 2.3 MiB, unsigned by design |
 | Tampered JUnit checksum | Build failed as intended |
+| [GitHub build](https://github.com/chinmoym2004/OS11/actions/runs/52933120623) of `79489a8`, 2026-12-31, Ubuntu 24.04: policy tests, lint, app unit test, debug, release and test APK builds | Success in 3m 18s |
 
 The fault injection script was a throwaway and is not in the repository.
 
@@ -60,7 +61,7 @@ The fault injection script was a throwaway and is not in the repository.
 - The app has not run on a phone, or on any Android version other than API 29 and 36.
 - AOSP paths in the documents were confirmed to exist. Their code was not reviewed.
 - Several facts are marked *not verified* in the documents that use them.
-- No lockfiles, no SBOM. The CI build is defined, but no run has been recorded here.
+- No lockfiles, no SBOM. CI does not run the emulator launch test.
 - The names OS11 and AadiShield, the application ID and trademark availability have not been checked for ownership.
 
 ## Next task
