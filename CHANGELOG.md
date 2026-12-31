@@ -7,6 +7,9 @@ Nothing has been released.
 ### Changed
 - The project and the operating system are now called OS11. They were AadiOS. The app is still AadiShield, and its application ID is unchanged.
 
+### Fixed
+- The build now works with an empty Gradle cache. Four dependency checksums were missing.
+
 ### Added
 - Instrumented launch test, passing on Android 10 and 16 emulators.
 - Apache 2.0 licence, code of conduct, issue and pull request templates, and a GitHub Actions build.

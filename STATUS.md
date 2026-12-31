@@ -52,6 +52,7 @@ The fault injection script was a throwaway and is not in the repository.
 - An independent review rejected the first evaluator with 11 findings. See the [changelog](CHANGELOG.md).
 - A second independent review found 8 more, 4 of which let through traffic that should be blocked. All 8 are fixed and have tests. No third review has checked these fixes.
 - The first emulator run showed white status bar icons on a near-white background in light mode. Fixed for API 35 and up and rechecked on API 36. API 29 is readable too. API 30 to 34 have not been looked at.
+- The first GitHub build failed: checksums for three dependency files were missing, because they had been generated with a warm Gradle cache. Regenerated from an empty cache, which added four files. Their hashes match Maven Central. The earlier clean-copy build could not show this, because its cache was warm too.
 - Two fault runs each missed one fault. Each now has a vector.
 
 ## Not done in phase 0

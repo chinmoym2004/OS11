@@ -22,8 +22,10 @@ Never claim more than you tested. An emulator result is not a phone result, and 
 Versions live in `gradle/libs.versions.toml` and checksums in `gradle/verification-metadata.xml`. After changing a version, regenerate the checksums, review the diff, and check the licence against [upstream and licences](docs/development/upstream-and-licences.md):
 
 ```bash
-./gradlew --write-verification-metadata sha256 :modules:policy:test :apps:aadishield:lintDebug :apps:aadishield:testDebugUnitTest :apps:aadishield:assembleDebug :apps:aadishield:assembleRelease :apps:aadishield:assembleDebugAndroidTest
+GRADLE_USER_HOME="$(mktemp -d)" ./gradlew --no-daemon --write-verification-metadata sha256 :modules:policy:test :apps:aadishield:lintDebug :apps:aadishield:testDebugUnitTest :apps:aadishield:assembleDebug :apps:aadishield:assembleRelease :apps:aadishield:assembleDebugAndroidTest
 ```
+
+The empty `GRADLE_USER_HOME` matters. With a warm cache Gradle leaves out files it has already read, and the build then fails for everyone else. It downloads everything again, so expect several minutes.
 
 Gradle records only the build tool (AAPT2) for the machine you run this on. Keep the entries for both `osx` and `linux`, or the build fails on the other system.
 
