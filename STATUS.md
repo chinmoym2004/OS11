@@ -11,7 +11,7 @@ Status words: **proposed**, **implemented** (code exists), **built**, **tested**
 | Policy evaluator, `modules/policy` | Tested |
 | OS11Shield app shell | Tested on virtual hardware: an automated launch test passes on stock API 29, 34 and 36 emulators |
 | VPN life cycle prototype | Tested on virtual hardware: API 29, 34 and 36. Start, pause, resume, stop, refusal and takeover work. It forwards and filters nothing |
-| Packet lab, gVisor and smoltcp | Tested on virtual hardware: API 29, 34 and 36. [Forwards TCP, UDP and QUIC](test-results/packet-lab-debug/emulators-api29-34-36-arm64/forwarding/README.md), with four known gaps, all in smoltcp. Not part of OS11Shield |
+| Packet lab, gVisor and smoltcp | Tested on virtual hardware: API 29, 34 and 36. [Forwards TCP, UDP and QUIC](test-results/packet-lab-debug/emulators-api29-34-36-arm64/forwarding/README.md), with known gaps, all in smoltcp. Fuzzed for minutes on the Mac, not on Android. Not part of OS11Shield |
 | Dependency checksums | Tested: a clean copy builds, a tampered checksum fails the build |
 | Host check | Tested on macOS. Its Linux path was only exercised with stubbed commands |
 | VPN forwarding in OS11Shield, DNS, firewall enforcement, filters, browser, Privacy Center | Proposed |
@@ -36,7 +36,7 @@ Command: `bash scripts/setup/check-host.sh`
 
 Emulator runs, 2026-12-31: [VPN life cycle on API 29, 34 and 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/vpn-lifecycle/README.md), [automated launch test on API 29 and 36](test-results/0.1.0-phase0-debug/emulator-api29-arm64/instrumented-launch/README.md) and the earlier [manual launch on API 36](test-results/0.1.0-phase0-debug/emulator-api36-arm64/install-launch/README.md). With the VPN prototype in the working tree, the policy tests, app unit test, lint, debug build and release build passed again on 2026-12-31. GitHub then built it. The checks below ran on 2026-12-30, before a small theme change and the rename from AadiOS to OS11. After both, the policy tests, app unit test, lint, debug build and release build passed again in the working tree. The local clean-copy build and evaluator fault injection were not repeated.
 
-With the packet lab in the working tree, the OS11Shield policy tests, lint, app unit test, and debug, release and test APK builds passed on 2027-01-01. After each of the two UDP fixes in the lab, the policy tests, lint, app unit test and debug build passed again. Its emulator tests were not repeated, because its code did not change. GitHub does not build the lab.
+With the packet lab in the working tree, the OS11Shield policy tests, lint, app unit test, and debug, release and test APK builds passed on 2027-01-01. After each of the two UDP fixes and the fuzzing fixes in the lab, the policy tests, lint, app unit test and debug build passed again. Its emulator tests were not repeated, because its code did not change. GitHub does not build the lab.
 
 Host: Mac Studio, Apple M3 Ultra, 96 GB, macOS 27.2.1. These runs came before the first commit, so there is no revision to cite.
 
@@ -70,6 +70,8 @@ The fault injection script was a throwaway and is not in the repository.
 - One packet lab run failed because a deliberately broken build had left files in the build cache. That run was discarded, the cache separated and everything rerun.
 - The packet lab found sizes and packet types that each stack loses. They are listed in its results. gVisor's lost UDP sizes (R18) are fixed in the lab. The new tests fail with the old reader and pass with the new one on all three emulators.
 - gVisor opened a flow for a damaged first UDP datagram, so 512 of them blocked new flows. Fixed in the lab: the new tests fail with the old app and pass with the new one on all three emulators. They also showed that smoltcp accepts IPv6 UDP without a checksum.
+- Fuzzing the packet lab found five faults, [all fixed there](test-results/packet-lab-debug/emulators-api29-34-36-arm64/forwarding/README.md#fuzzing). The worst: stopping gVisor could hang, one app could hold all connection slots for 2 minutes, and smoltcp stored unread answers without a limit. All 70 checks then ran on three emulators: no failures, two QUIC checks skipped on API 29.
+- Three of the new or changed tests were wrong at first. One passed on the old, faulty app. Corrected and rerun.
 - The packet tests failed when run alone, because they relied on an earlier test for VPN consent. Fixed.
 
 ## Not done in phase 0
@@ -88,6 +90,6 @@ Smallest next build command:
 ./gradlew :modules:policy:test :apps:os11shield:assembleDebug
 ```
 
-The packet stack is chosen: gVisor, see [ADR 0004](docs/decisions/0004-browser-and-packet-stack.md). Its lost UDP sizes (R18) are fixed in the lab. Next on the app track, bring it into OS11Shield behind an off-by-default switch, together with the lab's tunnel reader and UDP check. Until the conditions in ADR 0004 are met, the VPN in OS11Shield must not get a default route. The phase 1 traffic and performance baseline is also still open. The OS track needs a Linux host first.
+The packet stack is chosen: gVisor, see [ADR 0004](docs/decisions/0004-browser-and-packet-stack.md). Its lost UDP sizes (R18) are fixed in the lab. Next on the app track, bring it into OS11Shield behind an off-by-default switch, together with the lab's tunnel reader, UDP check, fuzzing fixes and fuzzer. Until the conditions in ADR 0004 are met, the VPN in OS11Shield must not get a default route. The phase 1 traffic and performance baseline is also still open. The OS track needs a Linux host first.
 
 **Next unresolved engineering risk:** R01 in the [risk register](docs/development/risk-register.md). Whether SensorGuard can hold an unmodified app's camera open while the user decides, or must refuse and make the app retry, is unknown until the camera service is read and tested on Cuttlefish.

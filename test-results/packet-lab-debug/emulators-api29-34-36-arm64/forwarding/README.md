@@ -8,12 +8,12 @@ This is the [packet lab](../../../../prototypes/packet-stack/README.md), a separ
 |---|---|---|---|
 | Fingerprint, `Android/sdk_phone64_arm64/…:userdebug/test-keys` | `emulator64_arm64:10/QSR1.211112.002/7910984` | `emu64a:14/UE1A.230829.036.A1/11228894` | `emu64a:16/BE2A.250530.026.D1/13818094` |
 | Kernel | 4.14.175 | 6.1.23 | 6.6.66 |
-| Checks run, both stacks together | 62 | 62 | 62 |
-| Passed / skipped / failed | 60 / 2 / 0 | 62 / 0 / 0 | 62 / 0 / 0 |
+| Checks run, both stacks together | 70 | 70 | 70 |
+| Passed / skipped / failed | 68 / 2 / 0 | 70 / 0 / 0 | 70 / 0 / 0 |
 
 The two skipped checks are QUIC, which needs Android 14 or later in this test. "Passed" includes the four known gaps below: those checks pass because the stack fails in the expected way.
 
-Lab APK SHA-256: `2797086186d06595e268d12ebf0a14e08f4a665ee359fe8c83bcc6c7417b9783`, built from uncommitted code on top of `6d856cf`. Go 1.27.5, gVisor `v0.0.0-20261230075105-b7ef2534a0ae`, Rust 1.101.0, smoltcp 0.14.0, NDK 28.2.13676358.
+Lab APK SHA-256: `7f597a6a74ac467be8de26f3f437c6f9505e16c8c7a9d0f8d51bb06991f5d350`, built from uncommitted code on top of `502f8ea`. Go 1.27.5, gVisor `v0.0.0-20261230075105-b7ef2534a0ae`, Rust 1.101.0, smoltcp 0.14.0, NDK 28.2.13676358.
 
 ## What works on both stacks
 
@@ -37,6 +37,50 @@ The first three lose the packet. The last one forwards a packet that should be d
 | smoltcp | IPv6 packets with destination options | Only the hop-by-hop header is skipped |
 | smoltcp | IPv6 atomic fragments | No IPv6 fragment handling |
 | smoltcp | Accepts IPv6 UDP with a checksum of 0, which IPv6 does not allow in general | Found by the new checks. Treated as "no checksum", as on IPv4 |
+
+One more, found by reading the code and not by a test: in our smoltcp forwarder, the first fragment of a datagram opens a flow before the checksum can be checked. Damaged fragments can therefore still use up flow slots there.
+
+## Fuzzing
+
+Random, damaged and hostile packets were sent to both forwarders on the Mac, with the real forwarder code and a stand-in for the tunnel and the servers. Each fuzzer mixes valid connections with damage, so it gets past the first checks. Neither fuzzer runs on Android. The fixes were then tested on the emulators.
+
+| Final code | Amount | Result |
+|---|---|---|
+| gVisor, guided by code coverage, 45 s | 355,900 runs of up to 200 packets each, none slower than 1 s | No failure |
+| gVisor, one forwarder kept busy, 10 to 30 s, also with Go's race detector | | No failure |
+| smoltcp, packet inspection, 20 s | 76,340,040 packets | No failure |
+| smoltcp, forwarding, 20 s | 786,068 packets in 67 rounds | No failure |
+
+This is minutes of fuzzing, not days. It does not show that no faults are left.
+
+It found these faults. All are fixed in the lab:
+
+| Fault | Stack | Now |
+|---|---|---|
+| Stopping hung while an app had not finished opening a connection | gVisor | Stops at once |
+| An unfinished connection held one of the 512 slots and a server socket for about 2 minutes, so one app could block the others | Both | Freed after 10 to 11 s |
+| If apps did not read their answers, the forwarder stored them without a limit | smoltcp | Stops reading the tunnel until they are read |
+| Port 0 was dialled. Only in the lab's mode that redirects traffic to local test servers | Both | Refused |
+| The TCP counter could briefly read 513 | gVisor | Exactly 512 |
+
+Eight new emulator checks, four per stack, cover the first four. Memory growth after up to 300,000 packets with unread answers, in KiB, each from one run:
+
+| | API 29 | API 34 | API 36 |
+|---|---|---|---|
+| gVisor, which drops what does not fit | 6,040 | 5,892 | 6,188 |
+| smoltcp, which stops after about 400 packets | 204 | 180 | 196 |
+
+On the app before the fixes, API 34 only: smoltcp grew by 28,916 KiB and failed. Port 0 and the unfinished connections failed on both stacks. Stopping gVisor with unfinished connections did not return within the 30 s limit of the run.
+
+Faults built in on purpose were caught: a UDP check that accepts everything in gVisor, and in smoltcp a wrong offset, a missing port 0 check and a wrong flow limit. The random smoltcp run missed the wrong limit, so a fixed test now covers it.
+
+Mistakes in the tests themselves, now corrected:
+
+- The memory check first allowed 30,000 KiB and passed on the old app at 29,040. The limit is now 12,000. This changed after the full run, so only the memory checks were repeated, on all three emulators.
+- The damaged-packet test hung on API 29 and 36. It never read answers, and smoltcp now stops reading when answers wait. The test uses a socket pair, where a write then waits. According to our reading of Android's tunnel, a real one drops packets instead. That was not tested.
+- The gVisor fuzzer reported two flows for one request. The server had refused the first, so opening a second was right. The input is kept as a test case.
+
+One gVisor speed run on API 36 after the fixes: download 1,448–1,475 Mbit/s, upload 1,989–2,118, UDP round trip p50 435 µs. That is within the spread of earlier runs. smoltcp speed was not measured again.
 
 ## Fixed: damaged UDP used up flow slots in gVisor
 
@@ -135,6 +179,6 @@ On gVisor, removing only our loopback check changes nothing, because gVisor drop
 
 ## Not tested
 
-Phones, Wi-Fi to mobile handover, captive portals, Private DNS, metered networks, long runs, battery, app identification, IPv6 internet access, and x86_64 (built only). No fuzzing beyond the damaged and cut packets above. The fault checks were not repeated with the new reader or the UDP check.
+Phones, Wi-Fi to mobile handover, captive portals, Private DNS, metered networks, long runs, battery, app identification, IPv6 internet access, and x86_64 (built only). No long fuzzing run, and none on Android or x86_64. The fault checks in the table above were not repeated with the new reader, the UDP check or the fuzzing fixes.
 
 Steps are in the [packet lab README](../../../../prototypes/packet-stack/README.md).

@@ -8,8 +8,8 @@ Claims come from tests at the matching level. An emulator result never stands in
 | Fault injection | Break one rule, expect a failing test | 81 of 81 caught, by a throwaway script |
 | App unit | JUnit | 1 linking test |
 | Instrumented app | Stock emulators, API 29 and up | 10 tests on API 29, 34 and 36: 3 for launch, 7 for the VPN life cycle. The status bar test runs only from API 35. A second VPN in the test APK plays the rival app |
-| Packet stacks | Packet lab on emulators, API 29, 34 and 36 | 62 checks across two stacks, with four known gaps. Run by hand, not in CI |
-| Parser fuzzing | Go's built-in fuzzing, proposed | None. The lab only sends 20,000 damaged packets |
+| Packet stacks | Packet lab on emulators, API 29, 34 and 36 | 70 checks across two stacks, with four known gaps. Run by hand, not in CI |
+| Packet fuzzing | Go's built-in fuzzing for gVisor, our own random tests for smoltcp | Minutes of fuzzing on a Mac, [five faults found and fixed](../../test-results/packet-lab-debug/emulators-api29-34-36-arm64/forwarding/README.md#fuzzing). Run by hand, not in CI |
 | Platform | Atest, CTS and VTS on Cuttlefish | Blocked |
 | Physical | Phone, router and test server counters | None |
 

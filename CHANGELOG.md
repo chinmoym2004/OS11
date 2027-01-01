@@ -13,6 +13,7 @@ Nothing has been released.
 - The build now works with an empty Gradle cache. Four dependency checksums were missing.
 
 ### Added
+- Packet lab: fuzzers for both packet stacks, and fixes for the five faults they found.
 - Packet lab: damaged UDP packets no longer use up gVisor's flow slots.
 - Packet lab: gVisor no longer loses IPv4 UDP payloads of 1473 to 1475 bytes.
 - Packet lab: a separate test app that forwards TCP, UDP and QUIC through gVisor and smoltcp on Android 10, 14 and 16 emulators. gVisor was chosen. OS11Shield does not use it yet, and the normal build leaves it out.

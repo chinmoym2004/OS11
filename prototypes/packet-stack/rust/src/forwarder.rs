@@ -24,6 +24,8 @@ const TCP_BUFFER: usize = 256 << 10;
 const UDP_BUFFER: usize = 128 << 10;
 const UDP_PACKETS: usize = 128;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long an app may take to complete a connection after the server accepted.
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const TCP_SILENCE_LIMIT: SmolDuration = SmolDuration::from_secs(120);
 /// Packets taken from one descriptor before the others get a turn.
 const BATCH: usize = 64;
@@ -137,11 +139,12 @@ impl Device for Tun {
 }
 
 /// Client address first, then the address the client asked for.
-type FlowKey = (SocketAddr, SocketAddr);
+pub(crate) type FlowKey = (SocketAddr, SocketAddr);
 
 enum TcpFlow {
     Connecting { server: OwnedFd, opening: Vec<u8>, deadline: Instant },
-    Open { server: OwnedFd, socket: SocketHandle, client_done: bool, server_done: bool },
+    Open { server: OwnedFd, socket: SocketHandle,
+        deadline: Instant, client_done: bool, server_done: bool },
     /// The server is gone and smoltcp still has to tell the client.
     Closing { socket: SocketHandle },
 }
@@ -156,7 +159,7 @@ struct UdpPort {
     flows: usize,
 }
 
-enum Seen {
+pub(crate) enum Seen {
     Malformed,
     Ping,
     /// The first packet of a TCP connection.
@@ -223,7 +226,8 @@ impl<'a> Forwarder<'a> {
             udp_keys.clear();
             let watch = |fd: RawFd, events: i16| libc::pollfd { fd, events, revents: 0 };
             fds.push(watch(self.wake.as_raw_fd(), libc::POLLIN));
-            let tun_events = if self.tun.waiting.is_empty() { libc::POLLIN } else { libc::POLLIN | libc::POLLOUT };
+            // Reading on while answers wait would store them without limit.
+            let tun_events = if self.tun.waiting.is_empty() { libc::POLLIN } else { libc::POLLOUT };
             fds.push(watch(self.tun.fd.as_raw_fd(), tun_events));
             for (key, flow) in &self.tcp {
                 let (fd, events) = match flow {
@@ -331,10 +335,14 @@ impl<'a> Forwarder<'a> {
     /// crafted packet could reach servers that only listen on this device.
     fn target(&self, dst: SocketAddr) -> Option<SocketAddr> {
         let ip = dst.ip().to_canonical();
+        if dst.port() == 0 {
+            add(&self.stats.forbidden, 1);
+            return None;
+        }
         let ip = match ip {
             IpAddr::V4(a) if self.redirect && a.octets()[..3] == [192, 0, 2] => Ipv4Addr::LOCALHOST.into(),
             IpAddr::V6(a) if self.redirect && a.segments()[..2] == [0x2001, 0xdb8] => Ipv6Addr::LOCALHOST.into(),
-            _ if self.redirect || ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() || dst.port() == 0 || ip == Ipv4Addr::BROADCAST => {
+            _ if self.redirect || ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() || ip == Ipv4Addr::BROADCAST => {
                 add(&self.stats.forbidden, 1);
                 return None;
             }
@@ -400,18 +408,25 @@ impl<'a> Forwarder<'a> {
             self.sockets.remove(handle);
             return;
         }
-        self.tcp.insert(key, TcpFlow::Open { server, socket: handle, client_done: false, server_done: false });
+        self.tcp.insert(key, TcpFlow::Open {
+            server,
+            socket: handle,
+            deadline: Instant::now() + HANDSHAKE_TIMEOUT,
+            client_done: false,
+            server_done: false,
+        });
     }
 
     fn move_tcp_data(&mut self) {
-        let (sockets, stats) = (&mut self.sockets, self.stats);
+        let (sockets, stats, now) = (&mut self.sockets, self.stats, Instant::now());
         self.tcp.retain(|_, flow| {
             let mut end = None;
             match flow {
                 TcpFlow::Connecting { .. } => {}
-                TcpFlow::Open { server, socket: handle, client_done, server_done } => {
+                TcpFlow::Open { server, socket: handle, deadline, client_done, server_done } => {
                     let socket = sockets.get_mut::<tcp::Socket>(*handle);
-                    if !exchange(server.as_raw_fd(), socket, client_done, server_done, stats) {
+                    let late = socket.state() == tcp::State::SynReceived && *deadline <= now;
+                    if late || !exchange(server.as_raw_fd(), socket, client_done, server_done, stats) {
                         // A failure on one side becomes a reset on the other.
                         sys::reset_on_close(server.as_raw_fd());
                         socket.abort();
@@ -586,7 +601,7 @@ fn is_fragment(packet: &[u8]) -> bool {
 }
 
 /// Classifies a packet without trusting any length in it.
-fn inspect(packet: &[u8]) -> Seen {
+pub(crate) fn inspect(packet: &[u8]) -> Seen {
     let (src, dst, mut protocol, mut payload, whole): (IpAddress, IpAddress, _, _, _) = match packet.first().map(|b| b >> 4) {
         Some(4) => {
             let Ok(ip) = Ipv4Packet::new_checked(packet) else { return Seen::Malformed };

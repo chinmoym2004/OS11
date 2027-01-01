@@ -39,7 +39,7 @@ Both candidates passed the gate on emulators: TCP with backpressure, UDP and QUI
 
 1. Done in the packet lab on 2027-01-01: fix the 1473 to 1475 byte loss, with our own small tunnel reader. Bring that reader along.
 2. Repeat speed, memory and battery on a phone.
-3. Fuzz the packet path.
+3. First round done in the packet lab on 2027-01-01: fuzz the packet path. It found five faults, all fixed there. Bring the fixes and the fuzzer along, and run it for longer before a release.
 4. Done in the packet lab on 2027-01-01: check a UDP datagram before gVisor opens a flow for it. Bring that check and its tests along.
 
 **Reopen this decision** if a phone misses the battery or memory targets. The lab keeps both stacks behind one interface, so smoltcp stays a real fallback. It would first need IPv6 reassembly and extension headers.

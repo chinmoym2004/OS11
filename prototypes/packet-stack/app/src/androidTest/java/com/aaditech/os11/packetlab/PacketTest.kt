@@ -9,11 +9,14 @@ import android.system.StructPollfd
 import java.io.FileDescriptor
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.SocketException
 import java.nio.ByteBuffer
+import kotlin.concurrent.thread
 import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -85,6 +88,17 @@ class PacketTest(private val stack: String) {
 
     private fun send(packet: ByteArray) = Os.write(ours, packet, 0, packet.size)
 
+    /** Sends and throws answers away. The forwarder stops reading while nobody takes its answers. */
+    private fun sendIgnoringAnswers(packet: ByteArray) {
+        val buffer = ByteArray(65535)
+        val poll = StructPollfd().apply { fd = ours; events = (OsConstants.POLLIN or OsConstants.POLLOUT).toShort() }
+        do {
+            assertEquals("The forwarder neither reads nor answers", 1, Os.poll(arrayOf(poll), 5000))
+            if (poll.revents.toInt() and OsConstants.POLLIN != 0) Os.read(ours, buffer, 0, buffer.size)
+        } while (poll.revents.toInt() and OsConstants.POLLOUT == 0)
+        send(packet)
+    }
+
     /** The next packet for which [wanted] holds, or null when none comes. */
     private fun receive(timeoutMs: Int = 1500, wanted: (ByteArray) -> Boolean = { true }): ByteArray? {
         val end = System.nanoTime() + timeoutMs * 1_000_000L
@@ -134,11 +148,10 @@ class PacketTest(private val stack: String) {
             // Without this nearly every IPv4 packet would stop at the first check.
             if (packet.size >= 20 && packet[0].toInt() shr 4 == 4 && random.nextInt(4) != 0) fixHeader(packet)
             try {
-                send(packet)
+                sendIgnoringAnswers(packet)
             } catch (_: ErrnoException) {
                 refused++
             }
-            do { val answer = receive(1) } while (answer != null)
         }
         assertEquals("The forwarder closed its end", 0, refused)
         waitFor("the packets to be read") { lab.stat(PACKETS_IN) >= PACKETS / 2 }
@@ -226,6 +239,62 @@ class PacketTest(private val stack: String) {
         assertStillForwards()
         assertEquals("A cut packet became a UDP flow", 0, lab.stat(UDP_TOTAL))
         assertEquals("Data from a cut packet was forwarded", 0, lab.stat(BYTES_UP))
+    }
+
+    /** Connections that the server accepted and whose client then says nothing more. */
+    private fun openUnfinished(count: Int) {
+        // The forwarder may end these with a reset.
+        val port = servers.tcp(LOOPBACK_4) {
+            try {
+                it.getInputStream().read()
+            } catch (_: SocketException) {
+            }
+        }
+        repeat(count) { send(ip(CLIENT_4, TEST_4, TCP, syn(20_000 + it, port))) }
+        waitFor("$count unfinished connections") { lab.stat(TCP_OPEN) == count.toLong() }
+        // The server accepted once the client gets its answer.
+        repeat(count) { assertNotNull("No answer to a connection", receive { it[9].toInt() == TCP && it[33].toInt() == 0x12 }) }
+    }
+
+    @Test fun stopsWithUnfinishedConnections() {
+        start(testNetworks = true)
+        openUnfinished(32)
+        val stop = thread { lab.service.stop() }
+        stop.join(5000)
+        assertFalse("Stopping hangs", stop.isAlive)
+    }
+
+    @Test fun unfinishedConnectionsFreeTheirSlots() {
+        start(testNetworks = true)
+        openUnfinished(32)
+        waitFor("the slots to be free", 20) { lab.stat(TCP_OPEN) == 0L }
+        assertStillForwards()
+    }
+
+    @Test fun portZeroIsForbidden() {
+        start(testNetworks = true)
+        send(ip(CLIENT_4, TEST_4, TCP, syn(5010, 0)))
+        send(ip(CLIENT_4, TEST_4, UDP, udp(5011, 0, byteArrayOf(1))))
+        waitFor("both to be refused") { lab.stat(FORBIDDEN) == 2L }
+        assertStillForwards()
+    }
+
+    /** Nobody reads the answers to these packets. The forwarder may drop them or stop reading, not store them all. */
+    @Test fun unreadAnswersUseLittleMemory() {
+        start(testNetworks = true)
+        val stray = ip(CLIENT_4, TEST_4, TCP, syn(5012, 80).also { it[13] = 0x10 })
+        val before = lab.service.usage()[1]
+        var sent = 0
+        val writable = StructPollfd().apply { fd = ours; events = OsConstants.POLLOUT.toShort() }
+        while (sent < 300_000 && Os.poll(arrayOf(writable), 500) == 1) {
+            send(stray)
+            sent++
+        }
+        val grown = lab.service.usage()[1] - before
+        report("$sent packets with unread answers: $grown KiB more private dirty memory")
+        assertTrue("$sent packets took $grown KiB", grown < 12_000)
+        do { val answer = receive(200) } while (answer != null)
+        assertStillForwards()
     }
 
     private fun sendsNoFlow(what: String, from: InetAddress, to: InetAddress, damage: (ByteArray, Int) -> Unit) {

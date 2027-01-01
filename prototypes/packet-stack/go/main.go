@@ -1,3 +1,5 @@
+//go:build android
+
 // Command forwarder is the gVisor netstack half of the packet stack prototype. It is built as a C
 // shared library and implements ../fwd.h.
 package main

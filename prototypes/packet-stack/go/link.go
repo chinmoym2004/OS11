@@ -1,13 +1,12 @@
+//go:build linux
+
 package main
 
 import (
 	"sync"
 
 	"golang.org/x/sys/unix"
-	"gvisor.dev/gvisor/pkg/buffer"
 	"gvisor.dev/gvisor/pkg/rawfile"
-	"gvisor.dev/gvisor/pkg/tcpip"
-	"gvisor.dev/gvisor/pkg/tcpip/header"
 	"gvisor.dev/gvisor/pkg/tcpip/link/fdbased"
 	"gvisor.dev/gvisor/pkg/tcpip/link/stopfd"
 	"gvisor.dev/gvisor/pkg/tcpip/stack"
@@ -81,17 +80,16 @@ func (l *tunLink) read(to stack.NetworkDispatcher) {
 		if n <= 0 || errno != 0 {
 			return
 		}
-		var protocol tcpip.NetworkProtocolNumber
-		switch header.IPVersion(packet[:n]) {
-		case header.IPv4Version:
-			protocol = header.IPv4ProtocolNumber
-		case header.IPv6Version:
-			protocol = header.IPv6ProtocolNumber
-		default:
-			continue
-		}
-		pkt := stack.NewPacketBuffer(stack.PacketBufferOptions{Payload: buffer.MakeWithData(packet[:n])})
-		to.DeliverNetworkPacket(protocol, pkt)
-		pkt.DecRef()
+		deliver(to, packet[:n])
 	}
+}
+
+// start forwards the packets of a tunnel and takes over its descriptor.
+func start(tun int, mtu uint32, redirect bool, udpIdleSeconds int) (*forwarder, error) {
+	link, err := newTunLink(tun, mtu)
+	if err != nil {
+		unix.Close(tun)
+		return nil, err
+	}
+	return newForwarder(link, func() { unix.Close(tun) }, redirect, udpIdleSeconds)
 }

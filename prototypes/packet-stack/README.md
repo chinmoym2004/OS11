@@ -42,6 +42,30 @@ Three tests use the internet (`example.com` and `cloudflare-quic.com`) or the ec
 
 A "KNOWN GAP" in the output is a check that a stack fails today. The test turns red when the gap closes, so it cannot go stale.
 
+## Fuzz
+
+Both fuzzers run on the computer, without Android. They were only tried on a Mac. A plain `go test .` or `cargo test` runs each for a few seconds.
+
+gVisor, guided by code coverage. Without `-fuzzminimizetime 1x`, Go spends most of the time shrinking inputs.
+
+```bash
+(cd prototypes/packet-stack/go && go test -run XXX -fuzz FuzzPackets -fuzztime 60s -fuzzminimizetime 1x .)
+```
+
+gVisor, one forwarder kept busy, with the race detector:
+
+```bash
+(cd prototypes/packet-stack/go && go test -race -run Test -soak 30s .)
+```
+
+smoltcp. It needs the buffer sizes that `build.sh` sets, and many open files:
+
+```bash
+(ulimit -n 8192; cd prototypes/packet-stack/rust && SMOLTCP_REASSEMBLY_BUFFER_SIZE=65535 SMOLTCP_REASSEMBLY_BUFFER_COUNT=8 SMOLTCP_FRAGMENTATION_BUFFER_SIZE=65535 SMOLTCP_ASSEMBLER_MAX_SEGMENT_COUNT=32 FUZZ_SECONDS=30 cargo test --release --locked -- --nocapture)
+```
+
+Go saves a failing input under `go/testdata/fuzz`. Keep it as a test case once the cause is fixed. The random tests print a seed: repeat a run with `-seed` in Go or `FUZZ_SEED` in Rust. Timing can still differ.
+
 ## Licences
 
 gVisor is Apache-2.0, its Go dependencies are BSD-3-Clause or Apache-2.0, smoltcp is 0BSD and its dependencies are permissive too, mostly MIT or Apache-2.0. Nothing is copied from the GPL projects listed in the [licence study](../../docs/development/upstream-and-licences.md).

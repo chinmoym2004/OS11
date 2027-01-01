@@ -1,0 +1,3 @@
+go test fuzz v1
+[]byte("9VVVV&V11%0V")
+bool(false)
