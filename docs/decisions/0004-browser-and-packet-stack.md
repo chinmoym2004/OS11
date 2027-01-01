@@ -25,7 +25,7 @@ Both candidates passed the gate on emulators: TCP with backpressure, UDP and QUI
 | Licence | Apache-2.0 | 0BSD |
 | Language | Go. Adds a Go runtime to the app | Rust. Matches the planned policy core |
 | Connection tracking | Included | We write it, including packet inspection for unknown flows |
-| IPv6 | All checks pass | Loses fragments, large UDP and destination options |
+| IPv6 | All checks pass | Loses fragments, large UDP and destination options. Accepts UDP without a checksum |
 | Known loss | None left. IPv4 UDP of 1473 to 1475 bytes was lost until we replaced its tunnel reader | The IPv6 cases above |
 | Download / upload, API 36 | About 1.5 / 1.7 Gbit/s | About 3.8 / 9.7 Gbit/s |
 | Private memory with 200 connections | 34 MiB | 17 MiB |
@@ -39,7 +39,8 @@ Both candidates passed the gate on emulators: TCP with backpressure, UDP and QUI
 
 1. Done in the packet lab on 2027-01-01: fix the 1473 to 1475 byte loss, with our own small tunnel reader. Bring that reader along.
 2. Repeat speed, memory and battery on a phone.
-3. Fuzz the packet path. Also check a UDP datagram before opening a flow for it, which gVisor does not do.
+3. Fuzz the packet path.
+4. Done in the packet lab on 2027-01-01: check a UDP datagram before gVisor opens a flow for it. Bring that check and its tests along.
 
 **Reopen this decision** if a phone misses the battery or memory targets. The lab keeps both stacks behind one interface, so smoltcp stays a real fallback. It would first need IPv6 reassembly and extension headers.
 

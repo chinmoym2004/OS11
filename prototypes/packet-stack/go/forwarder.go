@@ -77,7 +77,10 @@ func start(tun int, mtu uint32, redirect bool, udpIdleSeconds int) (*forwarder, 
 		}
 	}
 	s.SetTransportProtocolHandler(tcp.ProtocolNumber, tcp.NewForwarder(s, bufferSize, maxTCP, f.serveTCP).HandlePacket)
-	s.SetTransportProtocolHandler(udp.ProtocolNumber, udp.NewForwarder(s, f.acceptUDP).HandlePacket)
+	udpFlows := udp.NewForwarder(s, f.acceptUDP)
+	s.SetTransportProtocolHandler(udp.ProtocolNumber, func(id stack.TransportEndpointID, pkt *stack.PacketBuffer) bool {
+		return !validUDP(s, pkt) || udpFlows.HandlePacket(id, pkt)
+	})
 	// The stack would answer a ping to any address itself, which says nothing about the real host.
 	drop := func(stack.TransportEndpointID, *stack.PacketBuffer) bool { f.pings.Add(1); return true }
 	s.SetTransportProtocolHandler(icmp.ProtocolNumber4, drop)
@@ -245,6 +248,26 @@ func (f *forwarder) serveTCP(r *tcp.ForwarderRequest) {
 	both.Wait()
 	server.Close()
 	client.Close()
+}
+
+// validUDP checks and counts a datagram like the stack's UDP endpoint does. The stack itself only
+// does so once a flow is open, so without this a damaged datagram would take up a flow.
+func validUDP(s *stack.Stack, pkt *stack.PacketBuffer) bool {
+	network := pkt.Network()
+	length, checksum := header.UDPValid(
+		header.UDP(pkt.TransportHeader().Slice()),
+		func() uint16 { return pkt.Data().Checksum() },
+		uint16(pkt.Data().Size()),
+		pkt.NetworkProtocolNumber,
+		network.SourceAddress(),
+		network.DestinationAddress(),
+		pkt.RXChecksumValidated)
+	if !length {
+		s.Stats().UDP.MalformedPacketsReceived.Increment()
+	} else if !checksum {
+		s.Stats().UDP.ChecksumErrors.Increment()
+	}
+	return length && checksum
 }
 
 // acceptUDP runs on the packet path. It registers the flow before the next datagram is handled.

@@ -1,5 +1,6 @@
 package com.aaditech.os11.packetlab
 
+import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
@@ -28,6 +29,8 @@ class PacketTest(private val stack: String) {
     private val ours = FileDescriptor()
 
     private fun start(testNetworks: Boolean) {
+        // Without this Android refuses to protect the forwarder's sockets.
+        assertNull("VPN consent is missing", VpnService.prepare(instrumentation.targetContext))
         val theirs = FileDescriptor()
         Os.socketpair(OsConstants.AF_UNIX, OsConstants.SOCK_SEQPACKET, 0, ours, theirs)
         ParcelFileDescriptor.dup(theirs).use { assertTrue(lab.service.startPackets(it, testNetworks)) }
@@ -221,8 +224,57 @@ class PacketTest(private val stack: String) {
             }
         }
         assertStillForwards()
-        // gVisor does open a flow for a cut first datagram, but must not pass its data on.
+        assertEquals("A cut packet became a UDP flow", 0, lab.stat(UDP_TOTAL))
         assertEquals("Data from a cut packet was forwarded", 0, lab.stat(BYTES_UP))
+    }
+
+    private fun sendsNoFlow(what: String, from: InetAddress, to: InetAddress, damage: (ByteArray, Int) -> Unit) {
+        val port = servers.udpEcho(if (from == CLIENT_4) LOOPBACK_4 else LOOPBACK_6)
+        // More than the flow limit, each from its own port.
+        repeat(600) { i -> send(ip(from, to, UDP, udp(10_000 + i, port, byteArrayOf(1, 2, 3, 4))).also { damage(it, it.size - 12) }) }
+        send(ip(from, to, UDP, udp(5008, port, byteArrayOf(5))))
+        assertNotNull("No room for a good datagram after: $what", receive { it[if (from == CLIENT_4) 9 else 6].toInt() == UDP })
+        assertEquals("More flows than the good one after: $what", 1, lab.stat(UDP_TOTAL))
+    }
+
+    private fun damagedUdpOpensNoFlow(from: InetAddress, to: InetAddress) {
+        val faults = listOf<Pair<String, (ByteArray, Int) -> Unit>>(
+            "a wrong checksum" to { packet, _ -> packet[packet.size - 1] = 9 },
+            "a length field that is too large" to { packet, at -> packet[at + 5] = 13 },
+            "a length field that is too small" to { packet, at -> packet[at + 5] = 7 },
+        )
+        for ((what, damage) in faults) {
+            start(testNetworks = true)
+            sendsNoFlow(what, from, to, damage)
+            lab.service.stop()
+            Os.close(ours)
+        }
+    }
+
+    @Test fun damagedUdp4OpensNoFlow() = damagedUdpOpensNoFlow(CLIENT_4, TEST_4)
+
+    @Test fun damagedUdp6OpensNoFlow() = damagedUdpOpensNoFlow(CLIENT_6, TEST_6)
+
+    private fun sendWithoutChecksum(from: InetAddress, to: InetAddress, port: Int) = send(
+        ip(from, to, UDP, udp(5009, port, byteArrayOf(1, 2))).also {
+            it[it.size - 4] = 0
+            it[it.size - 3] = 0
+        },
+    )
+
+    /** On IPv4 a checksum of 0 means that there is none. */
+    @Test fun udp4WithoutChecksum() {
+        start(testNetworks = true)
+        sendWithoutChecksum(CLIENT_4, TEST_4, servers.udpEcho(LOOPBACK_4))
+        assertNotNull("IPv4 without a checksum was lost", receive { it[9].toInt() == UDP })
+    }
+
+    /** IPv6 requires one. */
+    @Test fun udp6WithoutChecksum() = knownGap(stack == "smoltcp", "$stack: accepts UDP over IPv6 without a checksum") {
+        start(testNetworks = true)
+        sendWithoutChecksum(CLIENT_6, TEST_6, servers.udpEcho(LOOPBACK_6))
+        assertNull("IPv6 without a checksum was answered", receive(500)?.size)
+        assertEquals("It became a UDP flow", 0, lab.stat(UDP_TOTAL))
     }
 
     private fun assertDelivered(what: String, first: Int, before: ByteArray, port: Int) {

@@ -8,12 +8,12 @@ This is the [packet lab](../../../../prototypes/packet-stack/README.md), a separ
 |---|---|---|---|
 | Fingerprint, `Android/sdk_phone64_arm64/…:userdebug/test-keys` | `emulator64_arm64:10/QSR1.211112.002/7910984` | `emu64a:14/UE1A.230829.036.A1/11228894` | `emu64a:16/BE2A.250530.026.D1/13818094` |
 | Kernel | 4.14.175 | 6.1.23 | 6.6.66 |
-| Checks run, both stacks together | 54 | 54 | 54 |
-| Passed / skipped / failed | 52 / 2 / 0 | 54 / 0 / 0 | 54 / 0 / 0 |
+| Checks run, both stacks together | 62 | 62 | 62 |
+| Passed / skipped / failed | 60 / 2 / 0 | 62 / 0 / 0 | 62 / 0 / 0 |
 
-The two skipped checks are QUIC, which needs Android 14 or later in this test. "Passed" includes the three known gaps below: those checks pass because the stack fails in the expected way.
+The two skipped checks are QUIC, which needs Android 14 or later in this test. "Passed" includes the four known gaps below: those checks pass because the stack fails in the expected way.
 
-Lab APK SHA-256: `575bc843f7be0167bbc8de6a8604e97970692fc322e481b8c40ce4b3f6ace569`, built from uncommitted code on top of `cbe2448`. Go 1.27.5, gVisor `v0.0.0-20261230075105-b7ef2534a0ae`, Rust 1.101.0, smoltcp 0.14.0, NDK 28.2.13676358.
+Lab APK SHA-256: `2797086186d06595e268d12ebf0a14e08f4a665ee359fe8c83bcc6c7417b9783`, built from uncommitted code on top of `6d856cf`. Go 1.27.5, gVisor `v0.0.0-20261230075105-b7ef2534a0ae`, Rust 1.101.0, smoltcp 0.14.0, NDK 28.2.13676358.
 
 ## What works on both stacks
 
@@ -24,19 +24,38 @@ Lab APK SHA-256: `575bc843f7be0167bbc8de6a8604e97970692fc322e481b8c40ce4b3f6ace5
 - Name lookup and HTTPS to `example.com`, and echo to a server on the host computer, with every connection of the emulator going through the tunnel. No forwarding loop.
 - QUIC: 5 of 5 requests to `cloudflare-quic.com` used HTTP/3, per stack, on API 34 and 36.
 - 20,000 damaged packets, and good packets cut at every length, cause no crash. No data from a cut packet is passed on, and wrong checksums are dropped.
+- A damaged UDP datagram opens no flow. After 600 of them, more than the limit of 512 flows, a good one is still answered.
 - Apps cannot use the tunnel to reach the forwarder's own loopback addresses.
 
 ## Known gaps
 
-All of them lose the packet. None lets it bypass the tunnel.
+The first three lose the packet. The last one forwards a packet that should be dropped. None lets traffic bypass the tunnel.
 
 | Stack | Gap | Cause |
 |---|---|---|
 | smoltcp | IPv6 UDP payloads above 1452 bytes | No IPv6 fragment reassembly |
 | smoltcp | IPv6 packets with destination options | Only the hop-by-hop header is skipped |
 | smoltcp | IPv6 atomic fragments | No IPv6 fragment handling |
+| smoltcp | Accepts IPv6 UDP with a checksum of 0, which IPv6 does not allow in general | Found by the new checks. Treated as "no checksum", as on IPv4 |
 
-gVisor also opens a flow, with its upstream socket, for a damaged first UDP datagram before it checks the datagram. It sends nothing on that socket. Damaged packets can therefore use up flow slots until the idle timeout. This is not fixed.
+## Fixed: damaged UDP used up flow slots in gVisor
+
+gVisor's UDP forwarder opened a flow, with its upstream socket, before it checked the datagram. Nothing was sent on that socket, but 512 damaged datagrams blocked all new flows until the idle timeout. The lab now checks length and checksum first, in [forwarder.go](../../../../prototypes/packet-stack/go/forwarder.go). gVisor itself is unchanged.
+
+The same tests ran on all three emulators with the app before and after the fix, with the same result on each:
+
+| gVisor check | Before | After |
+|---|---|---|
+| 600 damaged datagrams, then a good one, IPv4 and IPv6: wrong checksum, length too large, length too small | Fails at the wrong checksum | Passes |
+| Packets cut at every length open no UDP flow | Fails, 2 flows | Passes |
+| IPv6 UDP without a checksum opens no flow | Fails, 1 flow | Passes |
+| IPv4 UDP without a checksum, which is allowed, is answered | Passes | Passes |
+
+The "before" run stopped at the wrong checksum, so the two wrong lengths were not tried separately on the old app. smoltcp already passed all of these except the IPv6 gap above.
+
+One speed run each on API 36, load average about 8: download 1,397–1,419 before and 1,379–1,427 Mbit/s after, upload 2,024–2,098 and 2,059–2,075. UDP round trip p50 426 and 429 µs. No measurable cost. Memory was not measured again.
+
+The first attempt at this comparison was discarded. The packet tests failed on both apps and both stacks when run alone, because they relied on an earlier test to obtain VPN consent. They now obtain it themselves.
 
 ## Fixed: lost UDP sizes in gVisor
 
@@ -116,6 +135,6 @@ On gVisor, removing only our loopback check changes nothing, because gVisor drop
 
 ## Not tested
 
-Phones, Wi-Fi to mobile handover, captive portals, Private DNS, metered networks, long runs, battery, app identification, IPv6 internet access, and x86_64 (built only). No fuzzing beyond the damaged and cut packets above. The fault checks were not repeated with the new reader.
+Phones, Wi-Fi to mobile handover, captive portals, Private DNS, metered networks, long runs, battery, app identification, IPv6 internet access, and x86_64 (built only). No fuzzing beyond the damaged and cut packets above. The fault checks were not repeated with the new reader or the UDP check.
 
 Steps are in the [packet lab README](../../../../prototypes/packet-stack/README.md).
