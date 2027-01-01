@@ -21,6 +21,6 @@ Updated 2026-12-30. No risk has an assigned owner yet.
 | R15 | Dependency checksums were recorded on first download | A dependency already bad would be trusted | Compare key items with published values, add vulnerability scans | Low |
 | R16 | Banking and payment apps may refuse OS11 | Users cannot rely on it alone | Publish measured results. Never fake attestation | High |
 | R17 | While our VPN is paused, Android does not report that another VPN took over | The screen says "paused" when Resume will fail | Tested on emulators. Check `VpnService.prepare` when the screen opens, before the real UI ships | Low |
-| R18 | gVisor loses IPv4 UDP payloads of 1473 to 1475 bytes at MTU 1500 | Rare, puzzling failures in some apps | Fix before OS11Shield routes real traffic. A test records the gap | Medium |
+| R18 | gVisor's own tunnel reader loses IPv4 UDP payloads of 1473 to 1475 bytes at MTU 1500 | Rare, puzzling failures in some apps | Fixed in the packet lab with our own reader, tested on emulators. Use that reader and its tests in OS11Shield | Low |
 | R19 | gVisor has no stable releases | An update may break forwarding, a late one leaves holes open | Pin a commit, watch advisories, run the packet lab on every update | Medium |
 | R20 | Speed, memory and battery of the packet stack are known only from emulators | Phones may miss the targets | Measure on a phone before release. smoltcp is the fallback | Medium |

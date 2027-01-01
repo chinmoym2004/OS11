@@ -6,7 +6,7 @@ A throwaway test bench that forwards VPN traffic through two packet stacks, gVis
 
 | Part | Purpose |
 |---|---|
-| `go/` | Forwarder on gVisor netstack |
+| `go/` | Forwarder on gVisor netstack, with its own tunnel reader in `link.go` |
 | `rust/` | Forwarder on smoltcp, with the connection tracking that smoltcp leaves to us |
 | `fwd.h`, `jni.c` | The interface both share, so one app and one set of tests drive both |
 | `app/` | The VPN service and the tests |

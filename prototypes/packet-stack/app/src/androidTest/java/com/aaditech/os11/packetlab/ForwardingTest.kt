@@ -264,12 +264,8 @@ class ForwardingTest(private val stack: String) {
         }
     }
 
-    @Test fun largeUdp4() = largeUdp(TEST_4, LOOPBACK_4, listOf(1472, 1476, 4000, 20_000, 60_000))
-
-    // gVisor's fdbased link drops an IPv4 fragment that carries fewer than 4 bytes.
-    @Test fun udp4WithTinyLastFragment() = knownGap(stack == "gvisor", "$stack: IPv4 UDP of 1473 to 1475 bytes") {
-        for (size in 1473..1475) largeUdp(TEST_4, LOOPBACK_4, listOf(size))
-    }
+    // Payloads of 1473 to 1475 bytes leave a last fragment with only 1 to 3 bytes.
+    @Test fun largeUdp4() = largeUdp(TEST_4, LOOPBACK_4, (1472..1476) + listOf(2953, 4000, 20_000, 60_000))
 
     // smoltcp cannot join IPv6 fragments.
     @Test fun largeUdp6() = knownGap(stack == "smoltcp", "$stack: IPv6 UDP above 1452 bytes") {

@@ -11,6 +11,7 @@ import java.net.ServerSocket
 import java.nio.ByteBuffer
 import kotlin.random.Random
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -174,6 +175,54 @@ class PacketTest(private val stack: String) {
             }
             assertTrue(runCatching { server.accept() }.isFailure)
         }
+    }
+
+    /** The last fragment holds 1 to 4 bytes. It may also arrive first. */
+    @Test fun ipv4TinyLastFragment() {
+        start(testNetworks = true)
+        val port = servers.udpEcho(LOOPBACK_4)
+        for (tail in 1..4) for (lastFirst in listOf(false, true)) {
+            val data = ByteArray(8 + tail) { (it + tail).toByte() }
+            val whole = ip(CLIENT_4, TEST_4, UDP, udp(5003, port, data))
+            val fragments = listOf(0 to 16, 16 to 16 + tail).map { (from, to) ->
+                (whole.copyOf(20) + whole.copyOfRange(20 + from, 20 + to)).also {
+                    it[3] = it.size.toByte()
+                    it[5] = (tail * 2 + if (lastFirst) 1 else 0).toByte()
+                    it[6] = if (from == 0) 0x20 else 0
+                    it[7] = (from / 8).toByte()
+                    fixHeader(it)
+                }
+            }
+            for (fragment in if (lastFirst) fragments.reversed() else fragments) send(fragment)
+            val answer = receive { it[9].toInt() == UDP }
+            assertNotNull("A last fragment of $tail bytes was lost, sent first: $lastFirst", answer)
+            assertArrayEquals(data, answer!!.copyOfRange(28, answer.size))
+        }
+    }
+
+    /** Cuts good packets at every length, with the old length field and with a matching one. */
+    @Test fun survivesShortPackets() {
+        start(testNetworks = true)
+        val port = servers.udpEcho(LOOPBACK_4)
+        val packets = listOf(
+            ip(CLIENT_4, TEST_4, UDP, udp(5004, port, ByteArray(8))), ip(CLIENT_4, TEST_4, TCP, syn(5005, port)),
+            ip(CLIENT_6, TEST_6, UDP, udp(5006, port, ByteArray(8))), ip(CLIENT_6, TEST_6, TCP, syn(5007, port)),
+        )
+        for (packet in packets) for (size in 1 until packet.size) {
+            val short = packet.copyOf(size)
+            send(short)
+            if (packet[0].toInt() == 0x45 && size >= 20) {
+                short[3] = size.toByte()
+                fixHeader(short)
+                send(short)
+            } else if (packet[0].toInt() == 0x60 && size >= 40) {
+                short[5] = (size - 40).toByte()
+                send(short)
+            }
+        }
+        assertStillForwards()
+        // gVisor does open a flow for a cut first datagram, but must not pass its data on.
+        assertEquals("Data from a cut packet was forwarded", 0, lab.stat(BYTES_UP))
     }
 
     private fun assertDelivered(what: String, first: Int, before: ByteArray, port: Int) {

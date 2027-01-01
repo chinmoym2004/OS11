@@ -18,7 +18,7 @@ Two tracks run in parallel after phase 0. A phase closes only when the evidence 
 ## Next on the app track
 
 1. Measure the baseline traffic and performance that phase 1 requires.
-2. Bring gVisor into OS11Shield behind an off-by-default switch, after fixing its lost UDP sizes (R18). [ADR 0004](docs/decisions/0004-browser-and-packet-stack.md) lists the conditions.
+2. Bring gVisor into OS11Shield behind an off-by-default switch, with the tunnel reader that fixes its lost UDP sizes (R18). [ADR 0004](docs/decisions/0004-browser-and-packet-stack.md) lists the conditions.
 3. Prototype blocking `webRequest` in embedded GeckoView.
 4. Run the instrumented tests in CI on emulators. CI only builds and runs host tests today.
 

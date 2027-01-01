@@ -16,7 +16,6 @@ import (
 	"gvisor.dev/gvisor/pkg/tcpip"
 	"gvisor.dev/gvisor/pkg/tcpip/adapters/gonet"
 	"gvisor.dev/gvisor/pkg/tcpip/header"
-	"gvisor.dev/gvisor/pkg/tcpip/link/fdbased"
 	"gvisor.dev/gvisor/pkg/tcpip/network/ipv4"
 	"gvisor.dev/gvisor/pkg/tcpip/network/ipv6"
 	"gvisor.dev/gvisor/pkg/tcpip/stack"
@@ -55,7 +54,7 @@ type forwarder struct {
 }
 
 func start(tun int, mtu uint32, redirect bool, udpIdleSeconds int) (*forwarder, error) {
-	link, err := fdbased.New(&fdbased.Options{FDs: []int{tun}, MTU: mtu})
+	link, err := newTunLink(tun, mtu)
 	if err != nil {
 		unix.Close(tun)
 		return nil, err

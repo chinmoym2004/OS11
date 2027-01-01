@@ -8,22 +8,22 @@ This is the [packet lab](../../../../prototypes/packet-stack/README.md), a separ
 |---|---|---|---|
 | Fingerprint, `Android/sdk_phone64_arm64/…:userdebug/test-keys` | `emulator64_arm64:10/QSR1.211112.002/7910984` | `emu64a:14/UE1A.230829.036.A1/11228894` | `emu64a:16/BE2A.250530.026.D1/13818094` |
 | Kernel | 4.14.175 | 6.1.23 | 6.6.66 |
-| Checks run, both stacks together | 52 | 52 | 52 |
-| Passed / skipped / failed | 50 / 2 / 0 | 52 / 0 / 0 | 52 / 0 / 0 |
+| Checks run, both stacks together | 54 | 54 | 54 |
+| Passed / skipped / failed | 52 / 2 / 0 | 54 / 0 / 0 | 54 / 0 / 0 |
 
-The two skipped checks are QUIC, which needs Android 14 or later in this test. "Passed" includes the four known gaps below: those checks pass because the stack fails in the expected way.
+The two skipped checks are QUIC, which needs Android 14 or later in this test. "Passed" includes the three known gaps below: those checks pass because the stack fails in the expected way.
 
-Lab APK SHA-256: `4f9f4c95e58be61ede3f7370382190afd45f760203c62383a01b5699f9c104eb`, built from uncommitted code on top of `0f4d90f`. Go 1.27.5, gVisor `v0.0.0-20261230075105-b7ef2534a0ae`, Rust 1.101.0, smoltcp 0.14.0, NDK 28.2.13676358.
+Lab APK SHA-256: `575bc843f7be0167bbc8de6a8604e97970692fc322e481b8c40ce4b3f6ace569`, built from uncommitted code on top of `cbe2448`. Go 1.27.5, gVisor `v0.0.0-20261230075105-b7ef2534a0ae`, Rust 1.101.0, smoltcp 0.14.0, NDK 28.2.13676358.
 
 ## What works on both stacks
 
 - TCP and UDP echo over IPv4 and IPv6. A slow side stalls the other side instead of filling memory.
 - Half-closed connections, refused connections, resets, and stopping with connections open.
-- UDP up to 60,000 bytes over IPv4, and answers that keep their sender's address.
+- UDP up to 60,000 bytes over IPv4, including sizes whose last fragment holds only 1 to 3 bytes, and answers that keep their sender's address.
 - Idle UDP is forgotten. Connections over the limit of 512 are refused.
 - Name lookup and HTTPS to `example.com`, and echo to a server on the host computer, with every connection of the emulator going through the tunnel. No forwarding loop.
 - QUIC: 5 of 5 requests to `cloudflare-quic.com` used HTTP/3, per stack, on API 34 and 36.
-- 20,000 damaged packets cause no crash, and wrong checksums are dropped.
+- 20,000 damaged packets, and good packets cut at every length, cause no crash. No data from a cut packet is passed on, and wrong checksums are dropped.
 - Apps cannot use the tunnel to reach the forwarder's own loopback addresses.
 
 ## Known gaps
@@ -32,12 +32,42 @@ All of them lose the packet. None lets it bypass the tunnel.
 
 | Stack | Gap | Cause |
 |---|---|---|
-| gVisor | IPv4 UDP payloads of 1473 to 1475 bytes are lost at MTU 1500. 1473 was tested, the other two follow from the code | `link/fdbased` drops an IPv4 packet with under 4 bytes after its header, even when it is a last fragment |
 | smoltcp | IPv6 UDP payloads above 1452 bytes | No IPv6 fragment reassembly |
 | smoltcp | IPv6 packets with destination options | Only the hop-by-hop header is skipped |
 | smoltcp | IPv6 atomic fragments | No IPv6 fragment handling |
 
-## Speed
+gVisor also opens a flow, with its upstream socket, for a damaged first UDP datagram before it checks the datagram. It sends nothing on that socket. Damaged packets can therefore use up flow slots until the idle timeout. This is not fixed.
+
+## Fixed: lost UDP sizes in gVisor
+
+At MTU 1500, gVisor lost IPv4 UDP payloads of 1473 to 1475 bytes, and any larger one whose last fragment holds 1 to 3 bytes. Its `link/fdbased` reader drops an IPv4 packet with under 4 bytes after the header. The lab now reads the tunnel with [its own small link](../../../../prototypes/packet-stack/go/link.go) and still writes with `fdbased`. gVisor itself is unchanged.
+
+The new checks were run on all three emulators with the old and the new reader:
+
+| Check | Old reader | New reader |
+|---|---|---|
+| UDP of 1472 to 1476, 2953, 4000, 20,000 and 60,000 bytes | Fails at 1473 | Passes |
+| Last fragment of 1 to 4 bytes, sent last or first | Fails at 1 byte | Passes |
+| Packets cut at every length | Passes | Passes |
+
+gVisor speed and memory with both readers, measured back to back. API 36 speed has two runs per reader in alternating order, the rest one run. The Mac's load average was about 6.
+
+| | Old reader | New reader |
+|---|---|---|
+| API 36 download / upload, Mbit/s | 1,459–1,568 / 1,684–1,775 | 1,460–1,539 / 2,048–2,175 |
+| API 36 CPU ms per MB, down / up | 4.34–4.86 / 2.91–3.21 | 4.43–4.87 / 2.49–2.72 |
+| API 36 TCP round trip, p50 µs | 353 | 342–365 |
+| API 36 UDP round trip, p50 µs | 388–421 | 397–421 |
+| API 29 download / upload, Mbit/s | 1,286–1,455 / 1,747–2,046 | 1,519–1,566 / 2,370–2,445 |
+| API 36 private memory, 200 connections, KiB | 34,852 | 34,988 |
+| API 36 private memory, peak of 8 downloads, KiB | 38,936 | 41,300 |
+
+Upload is faster and nothing got clearly slower. The higher memory peak is a single run, so it may be chance.
+
+## Speed of both stacks
+
+Measured with the old gVisor reader.
+
 
 Emulator to a server on its own loopback, 3 seconds × 3 rounds. Ranges cover two runs on API 36 and the rounds of one run on API 29. The Mac had other work running (load average about 7), so read these as a comparison, not as absolute figures. Measured before the final clean rebuild of the same source.
 
@@ -57,7 +87,7 @@ Direct loopback skips the tunnel and uses very large segments, so it is a ceilin
 
 ## Memory and size
 
-API 36, one run, in KiB of private dirty memory for the whole lab process.
+Also with the old gVisor reader. API 36, one run, in KiB of private dirty memory for the whole lab process.
 
 | | gVisor | smoltcp |
 |---|---|---|
@@ -86,6 +116,6 @@ On gVisor, removing only our loopback check changes nothing, because gVisor drop
 
 ## Not tested
 
-Phones, Wi-Fi to mobile handover, captive portals, Private DNS, metered networks, long runs, battery, app identification, IPv6 internet access, and x86_64 (built only). No fuzzing beyond the 20,000 damaged packets.
+Phones, Wi-Fi to mobile handover, captive portals, Private DNS, metered networks, long runs, battery, app identification, IPv6 internet access, and x86_64 (built only). No fuzzing beyond the damaged and cut packets above. The fault checks were not repeated with the new reader.
 
 Steps are in the [packet lab README](../../../../prototypes/packet-stack/README.md).
