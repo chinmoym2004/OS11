@@ -1,4 +1,4 @@
-//! The functions of ../fwd.h.
+//! The functions of native/forwarder/fwd.h.
 
 use crate::forwarder::{Forwarder, Stats, STAT_COUNT};
 use crate::sys;

@@ -53,6 +53,7 @@ class LaunchTest {
         val expected = setOf(
             Manifest.permission.FOREGROUND_SERVICE,
             Manifest.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED,
+            Manifest.permission.INTERNET,
             Manifest.permission.POST_NOTIFICATIONS,
         )
         assertEquals(expected, info.requestedPermissions?.toSet())

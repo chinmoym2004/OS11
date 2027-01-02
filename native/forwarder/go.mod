@@ -1,4 +1,4 @@
-module os11/packetlab
+module os11/forwarder
 
 go 1.27.5
 

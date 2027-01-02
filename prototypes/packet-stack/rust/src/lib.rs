@@ -1,5 +1,5 @@
-//! The smoltcp half of the packet stack prototype. It is linked with ../jni.c and implements
-//! ../fwd.h.
+//! The smoltcp half of the packet stack prototype. It is linked with the JNI code in
+//! native/forwarder and implements the fwd.h there.
 
 #[cfg(not(test))]
 mod ffi;

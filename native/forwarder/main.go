@@ -1,7 +1,7 @@
 //go:build android
 
-// Command forwarder is the gVisor netstack half of the packet stack prototype. It is built as a C
-// shared library and implements ../fwd.h.
+// Command forwarder carries the traffic of a VPN tunnel over ordinary sockets, with gVisor netstack. It
+// is built as a C shared library and implements fwd.h.
 package main
 
 // int fwd_protect(int fd);
@@ -10,6 +10,8 @@ import "C"
 import (
 	"sync"
 	"unsafe"
+
+	"golang.org/x/sys/unix"
 )
 
 var (
@@ -21,7 +23,8 @@ var (
 func fwd_start(tunFD, mtu, redirect, udpIdleSeconds C.int) C.int {
 	mu.Lock()
 	defer mu.Unlock()
-	if current != nil {
+	if current != nil || (redirect != 0 && !redirectBuilt) {
+		unix.Close(int(tunFD))
 		return -1
 	}
 	f, err := start(int(tunFD), uint32(mtu), redirect != 0, int(udpIdleSeconds))

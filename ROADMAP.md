@@ -8,7 +8,7 @@ Two tracks run in parallel after phase 0. A phase closes only when the evidence 
 | 1 Baseline | Install the APK on a stock emulator, measure a baseline | Clean AOSP build, Cuttlefish boot | App: launch test passes on API 29, 34 and 36, baseline not measured. OS: blocked, no Linux build host |
 | 2 Camera gate | n/a | SensorGuard and trusted dialog | Not started |
 | 3 Microphone and calls | n/a | Audio gate, call policy, indicators | Not started |
-| 4 Traffic | Local VPN forwarding, live view | Native flow instrumentation | App: VPN life cycle prototype, and a lab app that forwards on emulators. OS11Shield forwards nothing. OS: not started |
+| 4 Traffic | Local VPN forwarding, live view | Native flow instrumentation | App: VPN life cycle prototype and the gVisor forwarder, switched off. Tested on emulators. Ordinary traffic is not routed. OS: not started |
 | 5 DNS and firewall | DNS engine, signed filter updates, tracker scan | Native enforcement of the same policy | Not started |
 | 6 Browser | Protected browser, YouTube web fixtures | Reuse in the OS11 browser | Not started |
 | 7 Privacy Center | Full UI, independent update | Bridge, preinstall | Not started |
@@ -18,7 +18,7 @@ Two tracks run in parallel after phase 0. A phase closes only when the evidence 
 ## Next on the app track
 
 1. Measure the baseline traffic and performance that phase 1 requires.
-2. Bring gVisor into OS11Shield behind an off-by-default switch, with the tunnel reader that fixes its lost UDP sizes (R18), the check for damaged UDP, and the fixes and fuzzer from the fuzzing round. [ADR 0004](docs/decisions/0004-browser-and-packet-stack.md) lists the conditions.
+2. Measure the forwarder's speed, memory and battery use on a phone. [ADR 0004](docs/decisions/0004-browser-and-packet-stack.md) requires this before it may carry ordinary traffic.
 3. Prototype blocking `webRequest` in embedded GeckoView.
 4. Run the instrumented tests in CI on emulators. CI only builds and runs host tests today.
 

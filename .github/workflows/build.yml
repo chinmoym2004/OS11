@@ -34,3 +34,37 @@ jobs:
           :apps:os11shield:assembleDebug
           :apps:os11shield:assembleRelease
           :apps:os11shield:assembleDebugAndroidTest
+
+  # The packet forwarder, which is not in the default build.
+  forwarder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/forwarder/go.mod
+          cache-dependency-path: native/forwarder/go.sum
+      - name: Install the NDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"'
+      - name: Check, test and fuzz
+        working-directory: native/forwarder
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet .
+          go test -race .
+          go test -run '^$' -fuzz FuzzPackets -fuzztime 60s -fuzzminimizetime 1x .
+      - name: Build the app with it
+        run: >
+          ./gradlew -Pos11.forwarder
+          :apps:os11shield:lintDebug
+          :apps:os11shield:assembleDebug
+          :apps:os11shield:assembleRelease
+          :apps:os11shield:assembleDebugAndroidTest

@@ -13,12 +13,18 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetSocketAddress
+import java.nio.channels.SocketChannel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -51,7 +57,10 @@ class VpnLifecycleTest {
     fun close() {
         forgetVpn()
         waitFor("stopped") { status().phase == VpnPhase.STOPPED }
-        onMain { activity.finish() }
+        onMain {
+            activity.finish()
+            Forwarder.enabled = false
+        }
         // The next test must not start inside this one's shutdown.
         waitFor("the service to end") { !isForeground() }
     }
@@ -147,6 +156,86 @@ class VpnLifecycleTest {
             Log.i("VpnTiming", "$step ms, api ${Build.VERSION.SDK_INT}: first ${values.first()} sorted ${values.sorted()}")
         }
         assertTrue("$runs", runs.all { it.tunnel < 5_000 })
+    }
+
+    /** Run this test alone to also prove that the native library stays out of the process. */
+    @Test
+    fun theForwarderIsOff() {
+        assertFalse(Forwarder.enabled)
+        startWithConsent()
+        if (isForwarderLoaded()) {
+            assertTrue("an earlier test loads it", forwarderWasOn)
+            assertEquals(0, Forwarder.stats()[RUNNING])
+        }
+    }
+
+    @Test
+    fun theForwarderReadsTheTunnelWhileItRuns() {
+        turnForwarderOn(inThisBuild = true)
+        startWithConsent()
+        assertOnlyTestAddressesUseTheTunnel()
+        reachTestAddress()
+
+        tap(R.string.vpn_pause)
+        waitForPhase(VpnPhase.PAUSED)
+        assertTrue(Forwarder.stats().all { it == 0L })
+        waitFor("closed tunnel") { !isInTunnel(TEST_IPV4) && !isInTunnel(TEST_IPV6) }
+
+        tap(R.string.vpn_resume)
+        waitForPhase(VpnPhase.RUNNING)
+        assertOnlyTestAddressesUseTheTunnel()
+        reachTestAddress()
+
+        tap(R.string.vpn_stop)
+        waitFor("stop") { status() == VpnStatus(VpnPhase.STOPPED, StopReason.USER) }
+        assertTrue(Forwarder.stats().all { it == 0L })
+        assertNoVpn()
+    }
+
+    @Test
+    fun theForwarderStopsWhenAnotherVpnTakesOver() {
+        turnForwarderOn(inThisBuild = true)
+        startWithConsent()
+        assertEquals(1, Forwarder.stats()[RUNNING])
+        rivalTakesOver()
+        waitFor("revocation") { status() == VpnStatus(VpnPhase.STOPPED, StopReason.REVOKED) }
+        assertTrue(Forwarder.stats().all { it == 0L })
+        assertNoVpn()
+    }
+
+    @Test
+    fun aBuildWithoutTheForwarderSaysItFailed() {
+        turnForwarderOn(inThisBuild = false)
+        setConsent(app, "allow")
+        tap(R.string.vpn_start)
+        waitFor("failure") { status() == VpnStatus(VpnPhase.STOPPED, StopReason.FAILED) }
+        assertNoVpn()
+    }
+
+    /** Skips the test when this build does not match. */
+    private fun turnForwarderOn(inThisBuild: Boolean) {
+        assumeTrue(hasForwarder(context) == inThisBuild)
+        forwarderWasOn = true
+        onMain { Forwarder.enabled = true }
+    }
+
+    private fun isForwarderLoaded() = File("/proc/self/maps").useLines { lines -> lines.any { "os11forwarder" in it } } ||
+        runCatching { Forwarder.stats() }.isSuccess
+
+    /**
+     * Nothing answers at the test address. The forwarder must see one TCP and one UDP flow, and must not
+     * see its own attempts to pass them on: that would be a loop.
+     */
+    private fun reachTestAddress() {
+        DatagramSocket().use { it.send(DatagramPacket(byteArrayOf(1), 1, InetSocketAddress(TEST_IPV4, 9))) }
+        SocketChannel.open().use { channel ->
+            channel.configureBlocking(false)
+            channel.connect(InetSocketAddress(TEST_IPV4, 9))
+            waitFor("both flows") { Forwarder.stats().let { it[TCP_TOTAL] >= 1 && it[UDP_TOTAL] >= 1 } }
+            SystemClock.sleep(2_000)
+            val stats = Forwarder.stats()
+            assertEquals(stats.contentToString(), listOf(1L, 1L, 1L, 0L), listOf(RUNNING, TCP_TOTAL, UDP_TOTAL, PROTECT_FAILED).map { stats[it] })
+        }
     }
 
     private fun startWithConsent() {
@@ -256,6 +345,8 @@ class VpnLifecycleTest {
     }
 
     private companion object {
+        var forwarderWasOn = false
+
         const val TEST_IPV4 = "192.0.2.99"
         const val TEST_IPV6 = "2001:db8::99"
     }

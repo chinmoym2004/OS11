@@ -30,7 +30,7 @@ const TCP_SILENCE_LIMIT: SmolDuration = SmolDuration::from_secs(120);
 /// Packets taken from one descriptor before the others get a turn.
 const BATCH: usize = 64;
 
-/// In the order of the enum in ../fwd.h.
+/// In the order of the enum in native/forwarder/fwd.h.
 #[derive(Default)]
 pub struct Stats {
     pub running: AtomicI64,

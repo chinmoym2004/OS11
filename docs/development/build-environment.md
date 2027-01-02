@@ -22,7 +22,13 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 
 Gradle will not download SDK parts by itself (`android.builder.sdkDownload=false`), so the build cannot change the host.
 
-The [packet lab](../../prototypes/packet-stack/README.md) is left out of the normal build. It needs Go, Rust and an NDK as well.
+The normal build leaves out the packet forwarder in `native/forwarder`, which is switched off anyway. To include it, install Go 1.27.5 and NDK 28.2.13676358, put `go` on the `PATH`, and add `-Pos11.forwarder`:
+
+```bash
+./gradlew -Pos11.forwarder :apps:os11shield:assembleDebug
+```
+
+The first build downloads the Go libraries pinned in `go.sum`. To test and fuzz the forwarder without Android, see the [packet lab](../../prototypes/packet-stack/README.md). The lab itself is also left out of the normal build, and needs Rust as well.
 
 ## OS
 

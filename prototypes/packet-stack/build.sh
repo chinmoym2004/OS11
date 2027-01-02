@@ -3,6 +3,7 @@
 # Usage: ANDROID_NDK=<path> prototypes/packet-stack/build.sh [output directory]
 set -euo pipefail
 
+class=com_aaditech_os11_packetlab_Forwarder
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:-$here/app/build/native}
 : "${ANDROID_NDK:?Set ANDROID_NDK to an installed NDK}"
@@ -14,19 +15,16 @@ export SMOLTCP_FRAGMENTATION_BUFFER_SIZE=65535 SMOLTCP_ASSEMBLER_MAX_SEGMENT_COU
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$here/rust/target}
 
 build() {
-    local abi=$1 arch=$2 goarch=$3
+    local abi=$1 arch=$2
     local cc=$clang/$arch-linux-android29-clang
     mkdir -p "$out/$abi"
-    (cd "$here/go" && CGO_ENABLED=1 GOOS=android GOARCH=$goarch CC=$cc \
-        go build -trimpath -buildmode=c-shared -ldflags='-s -w -extldflags=-Wl,-z,max-page-size=16384' \
-        -o "$out/$abi/libfwd_gvisor.so" .)
-    rm -f "$out/$abi/libfwd_gvisor.h"
     (cd "$here/rust" && cargo build --quiet --release --locked --target "$arch-linux-android")
     "$cc" -shared -O2 -Wall -Wextra -Werror -s -Wl,--gc-sections,--no-undefined,-z,max-page-size=16384 \
         -Wl,-soname,libfwd_smoltcp.so -o "$out/$abi/libfwd_smoltcp.so" \
-        "$here/jni.c" "$CARGO_TARGET_DIR/$arch-linux-android/release/libpacketlab.a" -ldl -lm
+        -DFWD_CLASS=$class "$here/../../native/forwarder/jni_android.c" "$CARGO_TARGET_DIR/$arch-linux-android/release/libpacketlab.a" -ldl -lm
 }
 
-build arm64-v8a aarch64 arm64
-build x86_64 x86_64 amd64
+FORWARDER_LIB=fwd_gvisor FORWARDER_CLASS=$class FORWARDER_TAGS=lab "$here/../../native/forwarder/build.sh" "$out"
+build arm64-v8a aarch64
+build x86_64 x86_64
 ls -l "$out"/*/*.so

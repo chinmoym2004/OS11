@@ -1,8 +1,17 @@
-// Joins either forwarder to com.aaditech.os11.packetlab.Forwarder.
+// Joins a forwarder to the Kotlin object that FWD_CLASS names, with _ for each dot. Call start and
+// stop from one thread: nothing here guards them against each other.
 #include <jni.h>
 #include <stddef.h>
+#include <unistd.h>
 
 #include "fwd.h"
+
+#ifndef FWD_CLASS
+#define FWD_CLASS com_aaditech_os11shield_Forwarder
+#endif
+#define JOIN(class, method) Java_##class##_##method
+#define NAME(class, method) JOIN(class, method)
+#define METHOD(method) NAME(FWD_CLASS, method)
 
 static JavaVM *vm;
 static jobject service;
@@ -25,24 +34,39 @@ int fwd_protect(int fd) {
     return ok;
 }
 
-JNIEXPORT jint JNICALL Java_com_aaditech_os11_packetlab_Forwarder_start(
+static void release(JNIEnv *env) {
+    if (service) (*env)->DeleteGlobalRef(env, service);
+    service = NULL;
+}
+
+JNIEXPORT jint JNICALL METHOD(start)(
     JNIEnv *env, jobject self, jobject vpn, jint fd, jint mtu, jboolean redirect, jint idle) {
     (void)self;
     (*env)->GetJavaVM(env, &vm);
-    if (service) (*env)->DeleteGlobalRef(env, service);
-    service = (*env)->NewGlobalRef(env, vpn);
+    // A forwarder that runs still needs the reference it has.
+    if (service) {
+        close(fd);
+        return -1;
+    }
     protect = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, vpn), "protect", "(I)Z");
-    if (!service || !protect) return -1;
-    return fwd_start(fd, mtu, redirect, idle);
+    if (protect) service = (*env)->NewGlobalRef(env, vpn);
+    if (!service) {
+        close(fd);
+        return -1;
+    }
+    if (fwd_start(fd, mtu, redirect, idle) == 0) return 0;
+    release(env);
+    return -1;
 }
 
-JNIEXPORT void JNICALL Java_com_aaditech_os11_packetlab_Forwarder_stop(JNIEnv *env, jobject self) {
-    (void)env;
+JNIEXPORT void JNICALL METHOD(stop)(JNIEnv *env, jobject self) {
     (void)self;
+    // After this no thread asks for protection any more.
     fwd_stop();
+    release(env);
 }
 
-JNIEXPORT jlongArray JNICALL Java_com_aaditech_os11_packetlab_Forwarder_stats(JNIEnv *env, jobject self) {
+JNIEXPORT jlongArray JNICALL METHOD(stats)(JNIEnv *env, jobject self) {
     (void)self;
     long long values[FWD_STAT_COUNT] = {0};
     fwd_stats(values);

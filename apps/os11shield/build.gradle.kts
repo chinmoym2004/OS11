@@ -44,6 +44,54 @@ android {
     }
 }
 
+// The packet forwarder needs Go 1.27.5 and the NDK, so it is built on request: -Pos11.forwarder
+// Without it the app is complete, except that turning the forwarder on fails.
+if (providers.gradleProperty("os11.forwarder").isPresent) {
+    android.ndkVersion = "28.2.13676358"
+    androidComponents.onVariants { variant ->
+        val name = variant.name.replaceFirstChar(Char::uppercase)
+        val build = tasks.register<BuildForwarder>("build${name}Forwarder") {
+            source.from(
+                fileTree(rootDir.resolve("native/forwarder")) {
+                    include("*.go", "*.c", "*.h", "go.mod", "go.sum", "build.sh")
+                    exclude("*_test.go")
+                },
+            )
+            script.set(rootDir.resolve("native/forwarder/build.sh"))
+            ndk.set(androidComponents.sdkComponents.ndkDirectory)
+            ndkVersion.set(android.ndkVersion)
+        }
+        checkNotNull(variant.sources.jniLibs).addGeneratedSourceDirectory(build, BuildForwarder::output)
+    }
+}
+
+/** Runs native/forwarder/build.sh, which calls Go. */
+abstract class BuildForwarder @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val source: ConfigurableFileCollection
+
+    @get:Internal
+    abstract val script: RegularFileProperty
+
+    @get:Internal
+    abstract val ndk: DirectoryProperty
+
+    @get:Input
+    abstract val ndkVersion: Property<String>
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun build() {
+        exec.exec {
+            commandLine("bash", script.get().asFile.path, output.get().asFile.path)
+            environment("ANDROID_NDK", ndk.get().asFile.path)
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)

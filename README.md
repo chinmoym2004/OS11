@@ -41,6 +41,8 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :apps:os11shield:connectedDebugAndroidTes
 | `contracts/golden` | Language-neutral test vectors every evaluator must pass |
 | `contracts/schemas` | JSON schema for those vectors |
 | `apps/os11shield` | The app shell |
+| `native/forwarder` | Packet forwarder on gVisor, switched off and not in the normal build |
+| `prototypes/packet-stack` | Test bench for the forwarder |
 | `scripts/setup` | Host check |
 | `docs` | Design, security, compatibility and release documents |
 

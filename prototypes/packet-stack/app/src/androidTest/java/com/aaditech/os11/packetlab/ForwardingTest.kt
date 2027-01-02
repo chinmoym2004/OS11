@@ -59,9 +59,10 @@ class ForwardingTest(private val stack: String) {
             assertArrayEquals(data, socket.getInputStream().exactly(data.size))
             writer.join()
         }
+        // Bytes are counted just after they are passed on, so the counts are final only now.
+        waitFor("the connection to be forgotten", 20) { lab.stat(TCP_OPEN) == 0L }
         assertEquals(data.size.toLong(), lab.stat(BYTES_UP))
         assertEquals(data.size.toLong(), lab.stat(BYTES_DOWN))
-        waitFor("the connection to be forgotten", 20) { lab.stat(TCP_OPEN) == 0L }
     }
 
     @Test fun tcpEcho4() = tcpEcho(TEST_4, LOOPBACK_4)

@@ -1,14 +1,14 @@
 # Packet lab
 
-A throwaway test bench that forwards VPN traffic through two packet stacks, gVisor netstack and smoltcp, to choose one for OS11Shield. The outcome is in [ADR 0004](../../docs/decisions/0004-browser-and-packet-stack.md) and the numbers are in the [test results](../../test-results/packet-lab-debug/emulators-api29-34-36-arm64/forwarding/README.md).
+A test bench that forwards VPN traffic through two packet stacks, gVisor netstack and smoltcp, to choose one for OS11Shield. The outcome is in [ADR 0004](../../docs/decisions/0004-browser-and-packet-stack.md) and the numbers are in the [test results](../../test-results/packet-lab-debug/emulators-api29-34-36-arm64/forwarding/README.md).
 
 **It is not a product.** It has no filtering, no app identification and no screen. Tests start it. Use it on emulators only: its all-traffic mode sends every connection of the device through experimental code. It never records payloads.
 
 | Part | Purpose |
 |---|---|
-| `go/` | Forwarder on gVisor netstack, with its own tunnel reader in `link.go` |
+| [`native/forwarder`](../../native/forwarder) | Forwarder on gVisor netstack, with its own tunnel reader in `link.go`. OS11Shield uses the same code |
 | `rust/` | Forwarder on smoltcp, with the connection tracking that smoltcp leaves to us |
-| `fwd.h`, `jni.c` | The interface both share, so one app and one set of tests drive both |
+| `fwd.h` and `jni_android.c`, also there | The interface both share, so one app and one set of tests drive both |
 | `app/` | The VPN service and the tests |
 | `echo.py` | Echo server for the computer that runs the emulator |
 
@@ -49,13 +49,13 @@ Both fuzzers run on the computer, without Android. They were only tried on a Mac
 gVisor, guided by code coverage. Without `-fuzzminimizetime 1x`, Go spends most of the time shrinking inputs.
 
 ```bash
-(cd prototypes/packet-stack/go && go test -run XXX -fuzz FuzzPackets -fuzztime 60s -fuzzminimizetime 1x .)
+(cd native/forwarder && go test -run XXX -fuzz FuzzPackets -fuzztime 60s -fuzzminimizetime 1x .)
 ```
 
 gVisor, one forwarder kept busy, with the race detector:
 
 ```bash
-(cd prototypes/packet-stack/go && go test -race -run Test -soak 30s .)
+(cd native/forwarder && go test -race -run Test -soak 30s .)
 ```
 
 smoltcp. It needs the buffer sizes that `build.sh` sets, and many open files:
@@ -64,7 +64,7 @@ smoltcp. It needs the buffer sizes that `build.sh` sets, and many open files:
 (ulimit -n 8192; cd prototypes/packet-stack/rust && SMOLTCP_REASSEMBLY_BUFFER_SIZE=65535 SMOLTCP_REASSEMBLY_BUFFER_COUNT=8 SMOLTCP_FRAGMENTATION_BUFFER_SIZE=65535 SMOLTCP_ASSEMBLER_MAX_SEGMENT_COUNT=32 FUZZ_SECONDS=30 cargo test --release --locked -- --nocapture)
 ```
 
-Go saves a failing input under `go/testdata/fuzz`. Keep it as a test case once the cause is fixed. The random tests print a seed: repeat a run with `-seed` in Go or `FUZZ_SEED` in Rust. Timing can still differ.
+Go saves a failing input under `native/forwarder/testdata/fuzz`. Keep it as a test case once the cause is fixed. The random tests print a seed: repeat a run with `-seed` in Go or `FUZZ_SEED` in Rust. Timing can still differ.
 
 ## Licences
 

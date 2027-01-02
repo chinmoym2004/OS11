@@ -1,6 +1,6 @@
 # Network enforcement
 
-Status: proposed. Policy evaluation exists. OS11Shield captures and blocks nothing. A separate [packet lab](../../prototypes/packet-stack/README.md) forwards traffic on emulators.
+Status: proposed. Policy evaluation exists. OS11Shield captures and blocks nothing. It contains a [packet forwarder](../../test-results/0.1.0-phase0-debug/emulators-api29-34-36-arm64/forwarder/README.md) that is switched off and tested on emulators only.
 
 ## Stock Android: local VPN
 

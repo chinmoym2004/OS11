@@ -17,13 +17,16 @@ import android.util.Log
 /**
  * Prototype of the VPN life cycle: start, pause, resume, stop and revocation.
  *
- * It does not forward or inspect packets. Only documentation addresses, which no real service uses,
- * are routed into the tunnel, so ordinary traffic keeps its normal path. Do not add a default route
- * before a packet stack can forward what it receives.
+ * Only documentation addresses, which no real service uses, are routed into the tunnel, so ordinary
+ * traffic keeps its normal path. Nothing reads the tunnel unless [Forwarder] is on, and it is off. Do
+ * not add a default route before the forwarder has been measured on a phone.
  */
 class LocalVpnService : VpnService() {
     private val mainThread = Handler(Looper.getMainLooper())
     private var tunnel: ParcelFileDescriptor? = null
+
+    /** The forwarder owns the tunnel. */
+    private var forwarding = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val phase = VpnState.status.phase
@@ -83,9 +86,10 @@ class LocalVpnService : VpnService() {
 
     /** Stops the service and returns false if Android does not hand out a tunnel. */
     private fun openTunnel(): Boolean {
-        try {
+        val forward = Forwarder.enabled
+        val opened = try {
             // Both families have an address. Android blocks a family that has none.
-            tunnel = Builder()
+            Builder()
                 .setSession(getString(R.string.app_name))
                 .setConfigureIntent(openApp())
                 .addAddress("192.0.2.1", 32)
@@ -93,6 +97,7 @@ class LocalVpnService : VpnService() {
                 .addAddress("2001:db8::1", 128)
                 .addRoute("2001:db8::", 32)
                 .setMetered(false)
+                .apply { if (forward) setMtu(Forwarder.MTU) }
                 .establish()
         } catch (e: RuntimeException) {
             // establish() reports system failures as IllegalState, IllegalArgument or SecurityException.
@@ -100,11 +105,22 @@ class LocalVpnService : VpnService() {
             stop(StopReason.FAILED)
             return false
         }
-        if (tunnel == null) stop(StopReason.NOT_AUTHORIZED)
-        return tunnel != null
+        if (opened == null) {
+            stop(StopReason.NOT_AUTHORIZED)
+            return false
+        }
+        if (!forward) {
+            tunnel = opened
+            return true
+        }
+        forwarding = Forwarder.open(this, opened)
+        if (!forwarding) stop(StopReason.FAILED)
+        return forwarding
     }
 
     private fun closeTunnel() {
+        if (forwarding) Forwarder.stop()
+        forwarding = false
         tunnel?.close()
         tunnel = null
     }

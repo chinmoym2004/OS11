@@ -2,7 +2,7 @@
 
 Date: 2027-01-01. Result: **both stacks forward real traffic, on virtual hardware only**. This says nothing about physical phones, mobile networks or battery life.
 
-This is the [packet lab](../../../../prototypes/packet-stack/README.md), a separate test app. OS11Shield itself still forwards nothing.
+This is the [packet lab](../../../../prototypes/packet-stack/README.md), a separate test app. OS11Shield did not use this code at the time.
 
 | Item | API 29 | API 34 | API 36 |
 |---|---|---|---|
@@ -84,7 +84,7 @@ One gVisor speed run on API 36 after the fixes: download 1,448–1,475 Mbit/s, u
 
 ## Fixed: damaged UDP used up flow slots in gVisor
 
-gVisor's UDP forwarder opened a flow, with its upstream socket, before it checked the datagram. Nothing was sent on that socket, but 512 damaged datagrams blocked all new flows until the idle timeout. The lab now checks length and checksum first, in [forwarder.go](../../../../prototypes/packet-stack/go/forwarder.go). gVisor itself is unchanged.
+gVisor's UDP forwarder opened a flow, with its upstream socket, before it checked the datagram. Nothing was sent on that socket, but 512 damaged datagrams blocked all new flows until the idle timeout. The lab now checks length and checksum first, in [forwarder.go](../../../../native/forwarder/forwarder.go). gVisor itself is unchanged.
 
 The same tests ran on all three emulators with the app before and after the fix, with the same result on each:
 
@@ -103,7 +103,7 @@ The first attempt at this comparison was discarded. The packet tests failed on b
 
 ## Fixed: lost UDP sizes in gVisor
 
-At MTU 1500, gVisor lost IPv4 UDP payloads of 1473 to 1475 bytes, and any larger one whose last fragment holds 1 to 3 bytes. Its `link/fdbased` reader drops an IPv4 packet with under 4 bytes after the header. The lab now reads the tunnel with [its own small link](../../../../prototypes/packet-stack/go/link.go) and still writes with `fdbased`. gVisor itself is unchanged.
+At MTU 1500, gVisor lost IPv4 UDP payloads of 1473 to 1475 bytes, and any larger one whose last fragment holds 1 to 3 bytes. Its `link/fdbased` reader drops an IPv4 packet with under 4 bytes after the header. The lab now reads the tunnel with [its own small link](../../../../native/forwarder/link.go) and still writes with `fdbased`. gVisor itself is unchanged.
 
 The new checks were run on all three emulators with the old and the new reader:
 

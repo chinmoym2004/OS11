@@ -30,12 +30,13 @@ Several of these have Play listings, some reduced. That is a precedent and not a
 
 | Component | Licence |
 |---|---|
-| gVisor netstack, chosen | Apache-2.0. Its Go libraries are BSD-3-Clause or Apache-2.0 |
 | smoltcp, fallback | 0BSD. Its Rust libraries are permissive too, mostly MIT or Apache-2.0 |
 | lwIP | BSD |
 | GeckoView | MPL-2.0 |
 
 ## In the build today
+
+With `-Pos11.forwarder` only: gVisor and google/btree (Apache-2.0), golang.org/x/exp, x/sys and x/time, and the Go runtime (BSD-3-Clause). The normal build does not contain them. An APK that does must include their licence texts and copyright notices. That is not done yet, so do not publish one.
 
 Android Gradle Plugin and Kotlin (Apache-2.0). JUnit 4 (EPL-1.0), org.json and AndroidX Test (Apache-2.0) are test-only and are not in the APK. Generate a full SBOM before any release.
 
